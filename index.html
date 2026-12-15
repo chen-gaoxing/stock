@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E3C33">
+<title>好木 · 库存查询</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231E3C33'/%3E%3Cpath d='M8 23V14l8-5 8 5v9' stroke='%23F1EFE9' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --paper:#F1EFE9;
+  --paper-2:#E9E6DE;
+  --card:#FDFCF9;
+  --ink:#1A1B18;
+  --ink-2:#5F6058;
+  --ink-3:#8C8D84;
+  --line:#D8D4C8;
+  --line-2:#E5E2D8;
+  --pine:#1E3C33;
+  --pine-2:#2C5346;
+  --jade:#2E7D5B;
+  --amber:#C0801F;
+  --rust:#A8432F;
+  --shadow:0 1px 2px rgba(26,27,24,.06),0 8px 24px -18px rgba(26,27,24,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1200px 400px at 50% -180px, #F7F5EF 0%, rgba(247,245,239,0) 70%),
+    var(--paper);
+  color:var(--ink);
+  font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  text-wrap:pretty;
+}
+body.locked{overflow:hidden}
+.wrap{width:100%;max-width:680px;margin:0 auto;padding:0 16px}
+.num{font-family:"Barlow Condensed","Noto Sans SC",Impact,sans-serif;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.mono{font-family:"JetBrains Mono","SFMono-Regular",Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* ===== 顶部 ===== */
+.masthead{
+  position:sticky;top:0;z-index:30;
+  background:var(--pine);
+  color:#F1EFE9;
+  padding:12px 0 14px;
+  box-shadow:0 1px 0 rgba(0,0,0,.18),0 10px 24px -20px rgba(0,0,0,.8);
+}
+.masthead::after{
+  content:"";display:block;height:5px;margin-top:12px;
+  background:repeating-linear-gradient(90deg,rgba(241,239,233,.34) 0 1px,rgba(241,239,233,0) 1px 12px);
+  opacity:.55;
+}
+.mast-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+.brand b{
+  font-family:"Noto Serif SC",Georgia,serif;font-weight:700;font-size:19px;letter-spacing:.06em;
+}
+.brand span{
+  font-size:11px;letter-spacing:.22em;color:rgba(241,239,233,.66);white-space:nowrap;
+}
+.stamp{
+  font-size:11px;line-height:1.35;text-align:right;color:rgba(241,239,233,.72);
+  white-space:nowrap;padding-left:8px;border-left:1px solid rgba(241,239,233,.2);
+}
+.stamp em{display:block;font-style:normal;color:rgba(241,239,233,.95);font-size:12px}
+.searchbar{position:relative;margin:14px 0 0}
+.searchbar svg.ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:var(--ink-3);fill:none;stroke-width:1.8}
+@keyframes qflash{0%{box-shadow:0 0 0 0 rgba(192,128,31,.55)}100%{box-shadow:0 0 0 16px rgba(192,128,31,0)}}
+.searchbar.flash #q{animation:qflash .8s ease-out 2}
+#q{
+  width:100%;height:48px;padding:0 44px 0 40px;
+  border:0;border-radius:3px;background:#FBFAF6;color:var(--ink);
+  font-size:15px;font-family:inherit;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);
+}
+#q::placeholder{color:#A5A69C}
+#q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;display:none}
+#q:focus{outline:none;box-shadow:inset 0 0 0 2px var(--amber),0 0 0 4px rgba(192,128,31,.16)}
+#clearBtn{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  width:36px;height:36px;border:0;border-radius:50%;background:transparent;
+  display:none;align-items:center;justify-content:center;cursor:pointer;
+}
+#clearBtn.show{display:flex}
+#clearBtn svg{width:15px;height:15px;stroke:var(--ink-2);stroke-width:2;fill:none}
+
+/* ===== 数据概况 ===== */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-top:14px}
+.stat{background:var(--card);padding:9px 10px 10px}
+.stat b{display:block;font-size:21px;line-height:1.15;color:var(--ink)}
+.stat b.j{color:var(--jade)}
+.stat b.a{color:var(--amber)}
+.stat b.r{color:var(--rust)}
+.stat i{font-style:normal;display:block;font-size:10px;letter-spacing:.12em;color:var(--ink-3);margin-top:2px}
+
+/* ===== 筛选 ===== */
+.tabs{display:flex;gap:6px;margin-top:14px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;height:34px;padding:0 13px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink-2);font-size:13px;font-family:inherit;border-radius:3px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;transition:background .15s,color .15s,border-color .15s;
+}
+.tab:hover{border-color:var(--ink-3);color:var(--ink)}
+.tab.on{background:var(--pine);border-color:var(--pine);color:#F1EFE9}
+.tab u{text-decoration:none;font-size:11px;opacity:.7}
+
+.cats{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;height:28px;padding:0 10px;border:1px dashed var(--line);background:transparent;
+  color:var(--ink-2);font-size:12px;font-family:inherit;border-radius:2px;cursor:pointer;
+}
+.chip:hover{border-color:var(--ink-3);color:var(--ink)}
+.chip.on{background:var(--ink);border:1px solid var(--ink);color:#F1EFE9}
+
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0}
+.result{font-size:12px;color:var(--ink-3)}
+.result b{color:var(--ink);font-weight:700}
+select#sort{
+  height:30px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);
+  font-size:12px;font-family:inherit;border-radius:3px;padding:0 6px;cursor:pointer;
+}
+
+/* ===== 卡片 ===== */
+.grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px;padding-bottom:8px;align-items:start}
+.card{
+  position:relative;display:flex;gap:12px;
+  background:var(--card);border:1px solid var(--line);border-radius:3px;
+  padding:12px;box-shadow:var(--shadow);
+}
+.thumb{
+  flex:0 0 76px;width:76px;height:76px;border:1px solid var(--line-2);border-radius:2px;
+  background:#F4F2EC;overflow:hidden;display:flex;align-items:center;justify-content:center;
+}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .ph{
+  font-family:"Noto Serif SC",Georgia,serif;font-size:24px;color:#B9B5A6;user-select:none;
+}
+.body{flex:1 1 auto;min-width:0}
+.name{font-size:15px;font-weight:700;line-height:1.3;padding-right:64px;margin:0}
+.code{font-size:11px;color:var(--ink-2);letter-spacing:.02em;margin-top:2px;word-break:break-all}
+.tags{font-size:11px;color:var(--ink-3);margin-top:3px;line-height:1.45}
+.tags span+span::before{content:"·";margin:0 5px;color:var(--line)}
+.badge{
+  position:absolute;right:12px;top:12px;display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;letter-spacing:.06em;padding:2px 7px;border-radius:2px;
+  border:1px solid currentColor;white-space:nowrap;
+}
+.badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge.ok{color:var(--jade)}
+.badge.mid{color:var(--amber)}
+.badge.no{color:var(--rust)}
+
+.gauge{margin-top:11px}
+.bar{
+  position:relative;display:flex;height:13px;background:#EAE7DE;
+  border:1px solid var(--line);border-radius:2px;overflow:hidden;
+}
+.bar .seg{height:100%}
+.bar .seg.in{background:var(--jade)}
+.bar .seg.tr{
+  background:repeating-linear-gradient(45deg,var(--amber) 0 3px,#E0B166 3px 6px);
+}
+.bar::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(26,27,24,.14) 0 1px,transparent 1px 20px);
+  opacity:.5;
+}
+.bar.empty{background:repeating-linear-gradient(45deg,#EFEDE5 0 4px,#E4E1D6 4px 8px)}
+.qty{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px;font-size:11px;color:var(--ink-3)}
+.qty .k{display:flex;align-items:baseline;gap:4px}
+.qty b{font-size:17px;line-height:1;color:var(--ink)}
+.qty b.j{color:var(--jade)}
+.qty b.a{color:var(--amber)}
+.qty b.r{color:var(--rust)}
+.qty b.zero{color:var(--ink-3)}
+
+.etaRow{
+  margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.etaRow .lbl{font-size:11px;color:var(--ink-3)}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:1px 7px;border-radius:2px;
+  background:rgba(192,128,31,.12);color:#8F5E12;white-space:nowrap;
+}
+.pill.late{background:rgba(168,67,47,.12);color:var(--rust)}
+.pill.today{background:rgba(46,125,91,.13);color:var(--jade)}
+.pill.tbd{background:rgba(95,96,88,.1);color:var(--ink-2)}
+details.batch{margin-top:6px}
+details.batch summary{
+  list-style:none;cursor:pointer;font-size:11px;color:var(--ink-2);
+  display:inline-flex;align-items:center;gap:4px;padding:2px 0;
+}
+details.batch summary::-webkit-details-marker{display:none}
+details.batch summary::after{content:"";width:5px;height:5px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:rotate(45deg);margin-left:2px;margin-top:-3px}
+details.batch[open] summary::after{transform:rotate(-135deg);margin-top:1px}
+.blist{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.blist li{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--ink-2);
+  background:#F6F4EE;border-left:2px solid var(--amber);padding:4px 8px}
+.blist li time{font-variant-numeric:tabular-nums}
+
+/* ===== 空态 / 更多 ===== */
+.empty{
+  text-align:center;padding:52px 20px;border:1px dashed var(--line);background:rgba(253,252,249,.6);
+  border-radius:3px;color:var(--ink-2);
+}
+.empty strong{display:block;font-size:15px;color:var(--ink);margin-bottom:6px}
+.empty p{margin:0;font-size:12.5px;line-height:1.7;color:var(--ink-2)}
+.moreWrap{display:flex;justify-content:center;padding:6px 0 4px}
+.moreBtn{
+  height:38px;padding:0 22px;border:1px solid var(--ink);background:transparent;color:var(--ink);
+  font-family:inherit;font-size:13px;border-radius:3px;cursor:pointer;
+}
+.moreBtn:hover{background:var(--ink);color:#F1EFE9}
+.end{text-align:center;font-size:11px;color:var(--ink-3);padding:10px 0 2px;letter-spacing:.1em}
+
+/* ===== 页脚 ===== */
+footer.site{
+  margin-top:18px;border-top:1px solid var(--line);padding:14px 0 118px;
+  font-size:11px;color:var(--ink-3);line-height:1.7;
+}
+footer.site b{color:var(--ink-2);font-weight:500}
+
+/* ===== 底部操作按钮 ===== */
+#fabUpdate{
+  position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;
+  height:44px;padding:0 15px 0 13px;border-radius:22px;
+  border:1px solid var(--line);background:rgba(253,252,249,.95);
+  color:var(--ink-2);font-family:inherit;font-size:12.5px;
+  display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  box-shadow:0 4px 16px -8px rgba(26,27,24,.6);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+#fabUpdate svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9}
+#fabUpdate:active{background:#fff}
+#fabSearch{
+  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:41;
+  width:52px;height:52px;border-radius:50%;border:0;padding:0;
+  background:var(--pine);color:#F1EFE9;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 22px -8px rgba(26,27,24,.72),0 1px 0 rgba(255,255,255,.14) inset;
+  transition:transform .12s;
+}
+#fabSearch svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2}
+#fabSearch:active{transform:scale(.94)}
+.mask{
+  position:fixed;inset:0;background:rgba(20,22,20,.42);z-index:50;opacity:0;pointer-events:none;
+  transition:opacity .2s;
+}
+.mask.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  background:var(--paper);border-top:1px solid var(--line);
+  border-radius:10px 10px 0 0;
+  max-height:88vh;overflow-y:auto;overscroll-behavior:contain;
+  transform:translateY(102%);transition:transform .26s cubic-bezier(.3,.8,.3,1);
+  padding:0 16px calc(24px + env(safe-area-inset-bottom));
+  box-shadow:0 -20px 40px -20px rgba(0,0,0,.5);
+}
+.sheet.on{transform:translateY(0)}
+@media(min-width:760px){
+  .sheet{left:auto;right:24px;bottom:24px;width:520px;border-radius:8px;border:1px solid var(--line);transform:translateY(120%)}
+}
+.sheetHead{
+  position:sticky;top:0;background:var(--paper);display:flex;align-items:center;justify-content:space-between;
+  padding:14px 0 10px;border-bottom:1px solid var(--line);z-index:2;
+}
+.sheetHead h2{margin:0;font-size:15px;font-weight:700;letter-spacing:.02em}
+.sheetHead h2 small{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:6px;letter-spacing:0}
+.xBtn{width:32px;height:32px;border:1px solid var(--line);background:var(--card);border-radius:3px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center}
+.xBtn svg{width:13px;height:13px;stroke:var(--ink-2);stroke-width:2;fill:none}
+.step{margin:14px 0 0;font-size:12px;color:var(--ink-2);line-height:1.75}
+.step b{color:var(--ink)}
+.steps{margin:13px 0 0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:st}
+.steps li{position:relative;padding-left:24px;font-size:12.5px;line-height:1.6;color:var(--ink-2);counter-increment:st}
+.steps li::before{
+  content:counter(st);position:absolute;left:0;top:1px;width:17px;height:17px;border-radius:50%;
+  background:var(--pine);color:#F1EFE9;font-size:10px;font-weight:600;
+  font-family:"Barlow Condensed","Noto Sans SC",sans-serif;
+  display:flex;align-items:center;justify-content:center;
+}
+.steps li b{color:var(--ink);font-weight:700}
+#paste{
+  width:100%;height:118px;margin-top:8px;padding:9px 10px;resize:vertical;
+  border:1px solid var(--line);border-radius:3px;background:#FBFAF6;color:var(--ink);
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;line-height:1.6;
+}
+#paste:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(192,128,31,.15)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{
+  height:38px;padding:0 14px;border-radius:3px;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);font-family:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--pine);border-color:var(--pine);color:#F1EFE9}
+.btn.primary:hover{background:var(--pine-2)}
+.btn.ghost{background:transparent;border-style:dashed}
+.hint{margin-top:8px;font-size:11.5px;line-height:1.65;color:var(--ink-2);min-height:0}
+.hint.err{color:var(--rust)}
+.hint.ok{color:var(--jade)}
+.rule{height:1px;background:var(--line);margin:18px 0 0}
+.secTitle{font-size:11px;letter-spacing:.16em;color:var(--ink-3);margin:16px 0 0}
+.stateLine{margin-top:10px;font-size:11.5px;color:var(--ink-2);background:#EDEAE1;border:1px solid var(--line);
+  padding:8px 10px;border-radius:3px;line-height:1.7}
+.stateLine b{color:var(--ink)}
+
+/* ===== 提示条 ===== */
+.toast{
+  position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  background:var(--ink);color:#F1EFE9;font-size:12.5px;padding:9px 15px;border-radius:3px;z-index:80;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(min-width:760px){
+  .thumb{flex-basis:84px;width:84px;height:84px}
+  .masthead{padding:16px 0 18px}
+  .brand b{font-size:21px}
+  #q{height:52px;font-size:15.5px}
+  .stat b{font-size:24px}
+  #fabUpdate{left:calc(50% - 324px)}
+  #fabSearch{right:calc(50% - 324px)}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<noscript>
+  <div style="margin:12px 16px;padding:12px 14px;border:1px solid #A8432F;background:#FBEFEA;color:#7E2F1F;font-size:13px;line-height:1.7;border-radius:3px">
+    当前环境没有运行网页脚本，所以看不到商品数据。请把文件下载后用<b>浏览器</b>打开，或使用在线网址（http/https 开头）访问。
+  </div>
+</noscript>
+
+<header class="masthead">
+  <div class="wrap mast-top">
+    <div class="brand"><b>好木</b><span>库存 / 在途查询</span></div>
+    <div class="stamp" data-runtime id="stamp"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="searchbar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="搜商品名称、商品编码、SPU，如 墨月 / Q26YC05" aria-label="搜索商品名称或编码">
+    <button id="clearBtn" type="button" aria-label="清空搜索">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+    </button>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="stats" data-runtime id="stats"></div>
+  <div class="tabs" data-runtime id="tabs"></div>
+  <div class="cats" data-runtime id="cats"></div>
+  <div class="toolbar">
+    <div class="result" data-runtime id="result"></div>
+    <select id="sort" aria-label="排序方式">
+      <option value="default">默认顺序</option>
+      <option value="stockDesc">库存多→少</option>
+      <option value="stockAsc">库存少→多</option>
+      <option value="etaAsc">到货最快</option>
+    </select>
+  </div>
+  <div class="grid" data-runtime id="list"></div>
+  <div data-runtime id="moreArea"></div>
+</main>
+
+<footer class="site wrap">
+  <div><b>好木家居 · 库存查询</b>　数据源自采购库存缺货核心产品报表。</div>
+  <div>库存数为实时账面数，在途数为已下单未到货数量，到货时间为供应商预计入库日，实际以仓库收货为准。</div>
+</footer>
+
+<button id="fabUpdate" type="button" aria-label="更新数据">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+  更新数据
+</button>
+
+<button id="fabSearch" type="button" aria-label="搜索商品">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+</button>
+
+<div class="mask" id="mask"></div>
+
+<section class="sheet" id="sheet" aria-label="更新数据面板" aria-hidden="true">
+  <div class="sheetHead">
+    <h2>更新数据<small>每天在这里换表</small></h2>
+    <button class="xBtn" id="closeSheet" type="button" aria-label="关闭">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+    </button>
+  </div>
+
+  <ol class="steps">
+    <li>在 Excel 里选中整张表，<b>连表头一起复制</b></li>
+    <li>粘贴到下面的输入框</li>
+    <li>点「应用到页面」→ 再点「生成新版页面」发给别人</li>
+  </ol>
+  <textarea id="paste" placeholder="把 Excel 里复制的表格粘到这里（表头需包含：商品编码、商品名称、库存数；可选：在途总数、在途明细数、预计入库时间、类别、颜色、规格、SPU、图片、供应商名称、采购类型、面料）" spellcheck="false"></textarea>
+  <div class="row">
+    <button class="btn primary" id="applyBtn" type="button">应用到页面</button>
+    <button class="btn" id="fileBtn" type="button">选择 CSV 文件</button>
+    <button class="btn ghost" id="clipBtn" type="button">读剪贴板</button>
+    <input type="file" id="fileInput" accept=".csv,.txt" style="display:none">
+  </div>
+  <div class="hint" id="applyHint"></div>
+
+  <div class="rule"></div>
+  <h3 class="secTitle">放到线上 · 推荐</h3>
+  <p class="step">把 <b>index.html</b> 和 <b>data.json</b> 一起上传到静态托管（公司服务器 / 阿里云 OSS / Gitee Pages 等），得到一个固定网址。以后<b>每天只替换 data.json</b>，网址不变，别人刷新就是最新库存。</p>
+  <div class="row">
+    <button class="btn" id="exportJsonBtn" type="button">导出数据文件 data.json</button>
+    <button class="btn" id="exportBtn" type="button">生成单文件网页</button>
+    <button class="btn ghost" id="resetBtn" type="button">恢复内置数据</button>
+  </div>
+  <div class="hint" id="exportHint"></div>
+
+  <div class="stateLine" data-runtime id="stateLine"></div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="app-data" type="application/json">{"meta":{"buildId":"b20261215120208","updatedAt":"2026-12-15","source":"采购库存缺货核心产品报表"},"rows":[["Q26SG1330H090A","小时光-书柜","Q26SG13","书柜","胡桃木","900*380*2000","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016744093528064_thumb.jpg"],["Q26LC0222R077B","星隅-休闲椅","Q26LC02","休闲椅","橡木-胡桃色","","01-26-04\n（面料）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005543460544513_thumb.png"],["Q26SZ0430H140A","Sora 索拉-升降字台","Q26SZ04","字台","胡桃木","1400*650*720（1200）","","14","20","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005928841584640_thumb.png"],["Q26SZ0430H160A","Sora 索拉-升降字台","Q26SZ04","字台","胡桃木","1600*700*750（1200）","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005930338951169_thumb.png"],["Q26YD1230H100A","十二生肖-屉柜","Q26YD12","屉柜","胡桃木","1000*380*1000","","1","10","10","2026-12-26","河南曲美家居有限责任公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016425557110785_thumb.jpg"],["Q26YC0522R180A","墨月-软包床","Q26YC05","床","橡木-胡桃色","1852*2107*1090","16-NBE-02\n（生态皮）","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004595770142720_thumb.png"],["Q26YC0530H180A","墨月-软包床","Q26YC05","床","胡桃木","1852*2107*1090","16-NBE-02\n（生态皮）","0","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004599654068224_thumb.png"],["Q26YC0722R180A","莫奈-软包床","Q26YC07","床","橡木-胡桃色","1852*2190*1090","16-XN-04\n（真皮）","75","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003921930035201_thumb.png"],["Q26YC0730H180A","莫奈-软包床","Q26YC07","床","胡桃木","1852*2190*1090","16-XN-04\n（真皮）","0","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003927453933568_thumb.png"],["Q26YC0822R180B","乔恩John-软包床","Q26YC08","床","橡木-胡桃色","2000*2284*900","16-XN-08\n（真皮）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003938556256256_thumb.png"],["Q26YC0830H180B","乔恩John-软包床","Q26YC08","床","胡桃木","2000*2284*900","16-XN-08\n（真皮）","60","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004616775217152_thumb.png"],["Q26YC0930H180B","华夫格-软包床","Q26YC09","床","胡桃木","1852*2155*1136","16-WJ-28\n（真皮）","92","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004628263415808_thumb.png"],["Q26YC0130H150C","启航家-实木床","Q26YC01","床","胡桃木","1552*2163*1050","","13","20","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005584497614849_thumb.png"],["Q26YC0122R180C","启航家-实木床","Q26YC01","床","橡木-胡桃色","1852*2163*1050","","3","50","50","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004588262338560_thumb.png"],["Q26YC0130H180C","启航家-实木床","Q26YC01","床","胡桃木","1852*2163*1050","","85","29","29","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005586145976320_thumb.png"],["Q26YC0330H150C","沐光-实木床","Q26YC03","床","胡桃木","1682*2147*1040","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003602764476416_thumb.png"],["Q26CD03H26150A","云漾床垫","Q26CD03","床垫","无","","","4","30","30","2026-12-30","唐山意美科技有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597111660605440_thumb.png"],["Q26CD03H26180A","云漾床垫","Q26CD03","床垫","无","","","27","30","30","2026-12-30","唐山意美科技有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597112461717505_thumb.png"],["Q26NT0130H045A","涟漪-床头柜","Q26NT01","床头柜","胡桃木","450*360*520","","138","15","15","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004557102854144_thumb.png"],["Q26SF0130H260B","卡昆沙发","Q26SF01","沙发","胡桃木","2600*950*850","16-XN-08\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011046102183937_thumb.png"],["Q26SF0130H280A","卡昆沙发","Q26SF01","沙发","胡桃木","2800*950*850","16-WJ-28\n（真皮）","21","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010313155948545_thumb.png"],["Q26SF0330H260C","泡芙沙发","Q26SF03","沙发","胡桃木","2600*970*840","01-26-06\n（面料）","0","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009933714042880_thumb.png"],["Q26SF0330H300C","泡芙沙发","Q26SF03","沙发","胡桃木","3000*970*840","01-26-06\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009531010527233_thumb.png"],["Q26SF0530H280A","卡佩拉沙发","Q26SF05","沙发","胡桃木","2800*960*850","16-XN-01（真皮）\n01-23-59\n（面料）","21","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319310982597894144_thumb.png"],["Q26SF0630H220B","糯米沙发","Q26SF06","沙发","胡桃木","2200*880*800","01-25-06\n（面料）","12","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011083175636992_thumb.png"],["Q26SF0630H280B","糯米沙发","Q26SF06","沙发","胡桃木","2800*880*800","01-25-06\n（面料）","29","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009951732772865_thumb.png"],["Q26SF0830H280A","面包-沙发","Q26SF08","沙发","胡桃木","2800*950*840","16-XN-08\n（真皮）\n01-26-05\n（面料）","0","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009969403375616_thumb.png"],["Q26SF1030H275A","华夫格功能沙发","Q26SF10","沙发","胡桃木","2750*1015*870","16-WJ-28\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011428341690369_thumb.png"],["Q26SF1122R212A","浪格功能沙发","Q26SF11","沙发","橡木-胡桃色","2120*1015*870","01-24-21（面料）","0","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010386136838144_thumb.png"],["Q26SF1122R275A","浪格功能沙发","Q26SF11","沙发","橡木-胡桃色","2750*1015*870","01-24-21\n（面料）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009992362995712_thumb.png"],["Q26SF1230H313A","屿序沙发","Q26SF12","沙发","胡桃木","3130*960*740","01-25-12\n（面料）","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010011451273217_thumb.png"],["Q26SF1330H282B","乐祺沙发","Q26SF13","沙发","胡桃木","2820*930*860","16-MT-5\n（真皮）","18","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010394542223360_thumb.png"],["Q26SF1330H312B","乐祺沙发","Q26SF13","沙发","胡桃木","3120*930*860","16-MT-5\n（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010396186390529_thumb.png"],["Q26DZ1130H200A","繁花-电视柜","Q26DZ11","电视柜","胡桃木","2000*380*542","","48","4","4","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015773284118529_thumb.png"],["Q26DZ1130H220A","繁花-电视柜","Q26DZ11","电视柜","胡桃木","2200*380*542","","8","21","1","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015776895414272_thumb.png"],["Q26DZ1130H220A","繁花-电视柜","Q26DZ11","电视柜","胡桃木","2200*380*542","","8","21","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015776895414272_thumb.png"],["Q26DZ2130H200A","遇见-电视柜","Q26DZ21","电视柜","胡桃木","2000*350*580","","0","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015785850253312_thumb.png"],["Q26TT0330H070A","云栖-圆茶几","Q26TT03","茶几","胡桃木","φ700*450","","16","30","30","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008344429342721_thumb.jpg"],["Q26TT0430H125A","摩卡-方茶几","Q26TT04","茶几","胡桃木","1250*650*420","","87","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008387966218240_thumb.jpg"],["Q26TT0622R120A","可可-升降茶几","Q26TT06","茶几","橡木-胡桃色","1200*650*440（765）","","30","2","0","2026-11-10","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008036718424064_thumb.png"],["Q26TT0622R120A","可可-升降茶几","Q26TT06","茶几","橡木-胡桃色","1200*650*440（765）","","30","2","1","2026-11-20","青岛艺源木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008036718424064_thumb.png"],["Q26TT0622R120A","可可-升降茶几","Q26TT06","茶几","橡木-胡桃色","1200*650*440（765）","","30","2","1","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008036718424064_thumb.png"],["Q26TT0630H120A","可可-升降茶几","Q26TT06","茶几","胡桃木","1200*650*440（765）","","3","40","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008412427399168_thumb.png"],["Q26TT0630H120A","可可-升降茶几","Q26TT06","茶几","胡桃木","1200*650*440（765）","","3","40","20","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008412427399168_thumb.png"],["Q26TT0822R058A","拾趣-移动茶几","Q26TT08","茶几","橡木-胡桃色","580*400*620","","1","150","50","2026-12-20","高密创家家具有限公司","默认业务类型","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003904662085633_thumb.png"],["Q26TT0822R058A","拾趣-移动茶几","Q26TT08","茶几","橡木-胡桃色","580*400*620","","1","150","100","2027-01-15","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003904662085633_thumb.png"],["Q26TT0830H058A","拾趣-移动茶几","Q26TT08","茶几","胡桃木","580*400*620","","7","150","50","2026-12-20","高密创家家具有限公司","默认业务类型","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003906696323072_thumb.png"],["Q26TT0830H058A","拾趣-移动茶几","Q26TT08","茶几","胡桃木","580*400*620","","7","150","100","2027-01-15","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003906696323072_thumb.png"],["Q26YG1130H120A","如愿-衣柜","Q26YG11","衣柜","胡桃木","1200*550*2200","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016835395137536_thumb.jpg"],["Q26CZ0122R140A","晴川-餐桌","Q26CZ01","餐桌","橡木-胡桃色","1400*800*750","","3","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998115801149441_thumb.png"],["Q26CZ0130H160A","晴川-餐桌","Q26CZ01","餐桌","胡桃木","1600*850*750","","87","5","5","2026-11-15","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998125431271424_thumb.png"],["Q26CZ0430H110A","追光-餐桌","Q26CZ04","餐桌","胡桃木","Ø1100*750","","-4","100","100","2026-12-30","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970503920283649_thumb.png"],["Q26CZ0422R120A","追光-餐桌","Q26CZ04","餐桌","橡木-胡桃色","Ø1200*750","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970497465249792_thumb.png"],["Q26CZ0530H160A","一方-餐桌","Q26CZ05","餐桌","胡桃木","1600*850*750","","85","11","11","2026-11-15","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998422849363969_thumb.png"],["Q26CZ1430H160A","岩镜-茶桌","Q26CZ14","餐桌","胡桃木","1600*700*700","","5","20","20","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008257905045505_thumb.jpg"],["Q26CY0222R047A","Slow-餐椅","Q26CY02","餐椅","橡木-胡桃色","470*510*800","16-GZF-2A\n（生态皮）","77","50","50","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729845814632448_thumb.png"],["Q26CY0230H047A","Slow-餐椅","Q26CY02","餐椅","胡桃木","470*510*800","16-GZF-2A\n（生态皮）","3","30","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729850172514304_thumb.png"],["Q26CY0230H047A","Slow-餐椅","Q26CY02","餐椅","胡桃木","470*510*800","16-GZF-2A\n（生态皮）","3","30","30","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729850172514304_thumb.png"],["Q26CY0422R047A","团扇-餐椅","Q26CY04","餐椅","橡木-胡桃色","470*510*800","16-GZF-2A\n（生态皮）","-6","50","50","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730428554452992_thumb.png"],["Q26CY0430H047A","团扇-餐椅","Q26CY04","餐椅","胡桃木","470*510*800","16-GZF-2A\n（生态皮）","92","0","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730432748756992_thumb.png"],["Q26CY0322R047A","晚禾-餐椅","Q26CY03","餐椅","橡木-胡桃色","470*575*810","16-WJ-28\n（真皮）","5","100","100","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730009094692865_thumb.png"],["Q26CY1122R140B","阿甘-茶凳","Q26CY11","餐椅","橡木-胡桃色","1400*350*450","16-WJ-28\n（真皮）","-6","50","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008205165867008_thumb.jpg"],["Q26CY1122R140B","阿甘-茶凳","Q26CY11","餐椅","橡木-胡桃色","1400*350*450","16-WJ-28\n（真皮）","-6","50","50","2027-01-09","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008205165867008_thumb.jpg"],["Q26CY0230H047C","Slow-餐椅","Q26CY02","餐椅","胡桃木","470*510*800","","-10","50","50","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326591649246547968_thumb.png"],["Q26SG1130H045A","小时光-书柜","Q26SG11","书柜","胡桃木","450*380*2000","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016722790658049_thumb.jpg"],["Q26SG1222R060A","书柜-书柜","Q26SG12","书柜","橡木-胡桃色","600*380*2000","","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016731271540737_thumb.jpg"],["Q26SG1230H060A","书柜-书柜","Q26SG12","书柜","胡桃木","600*380*2000","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016735394541568_thumb.jpg"],["Q26SG1322R090A","小时光-书柜","Q26SG13","书柜","橡木-胡桃色","900*380*2000","","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016388148113409_thumb.jpg"],["Q26SG1422R090A","书柜-书柜","Q26SG14","书柜","橡木-胡桃色","900*380*2000","","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014703405248512_thumb.png"],["Q26SG1430H090A","书柜-书柜","Q26SG14","书柜","胡桃木","900*380*2000","","12","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015536368857089_thumb.png"],["Q26SG1530H090A","书柜-书柜","Q26SG15","书柜","胡桃木","900*380*2000","","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016753883033600_thumb.jpg"],["Q26SG1730H090A","书柜-书柜","Q26SG17","书柜","胡桃木","900*580*2000","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016781364113408_thumb.jpg"],["Q26SG1930H132A","书柜-书柜","Q26SG19","书柜","胡桃木","1320*580*2000","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016398252191745_thumb.jpg"],["Q26LC0122R085A","放松-休闲椅","Q26LC01","休闲椅","橡木-胡桃色","","16-XN-08（真皮）","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279007995291283457_thumb.jpg"],["Q26LC0130H085A","放松-休闲椅","Q26LC01","休闲椅","胡桃木","","16-XN-08\n（真皮）","24","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008001742123008_thumb.jpg"],["Q26LC0130H085B","放松-休闲椅","Q26LC01","休闲椅","胡桃木","","16-MT-5\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004550559739905_thumb.png"],["Q26LC0222R077A","星隅-休闲椅","Q26LC02","休闲椅","橡木-胡桃色","","01-26-05（面料）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003526629470209_thumb.png"],["Q26LC0230H077A","星隅-休闲椅","Q26LC02","休闲椅","胡桃木","","01-26-05\n（面料）","3","10","10","2027-01-05","曲美家居集团股份有限公司-西区","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003529510957056_thumb.png"],["Q26LC0230H077B","星隅-休闲椅","Q26LC02","休闲椅","胡桃木","","01-26-04\n（面料）","3","5","5","2026-12-25","曲美家居集团股份有限公司-西区","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005545075351552_thumb.png"],["Q26LC0322M073A","观宋","Q26LC03","休闲椅","红橡木-本色","","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003531687800833_thumb.png"],["Q26LC0322R073A","观宋-休闲椅","Q26LC03","休闲椅","橡木-胡桃色","","16-MT-5（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003537530466305_thumb.png"],["Q26LC0330H073A","观宋-休闲椅","Q26LC03","休闲椅","胡桃木","","16-MT-5\n（真皮）","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003542135812097_thumb.png"],["Q26LC0322R073B","观宋-休闲椅","Q26LC03","休闲椅","橡木-胡桃色","","16-XN-04\n（真皮）","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003539669561344_thumb.png"],["Q26LC0330H073B","观宋-休闲椅","Q26LC03","休闲椅","胡桃木","","16-XN-04\n（真皮）","20","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003544392347648_thumb.png"],["Q26LC0422R077A","温莎-休闲椅","Q26LC04","休闲椅","橡木-胡桃色","","01-26-05（面料）","12","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003549853331456_thumb.png"],["Q26LC0430H077A","温莎-休闲椅","Q26LC04","休闲椅","胡桃木","","01-26-05\n（面料）","-1","5","5","2027-01-05","曲美家居集团股份有限公司-西区","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003552067923969_thumb.png"],["Q26LC0422R077B","温莎-休闲椅","Q26LC04","休闲椅","橡木-胡桃色","","01-25-12\n（面料）","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003894046302208_thumb.png"],["Q26LC0430H077B","温莎-休闲椅","Q26LC04","休闲椅","胡桃木","","01-25-12\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004552761749504_thumb.png"],["Q26LC0522R070A","马洛-休闲椅","Q26LC05","休闲椅","橡木-胡桃色","696*692*798","16-JY12-11/16-XN-08","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707305349505024_thumb.png"],["Q26LC0530H070A","马洛-休闲椅","Q26LC05","休闲椅","胡桃木","696*692*798","16-JY12-11/16-XN-08","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707311632572416_thumb.png"],["Q26LC0522R070B","马洛-休闲椅","Q26LC05","休闲椅","橡木-胡桃色","696*692*798","16-JY12-13/01-26-15","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707308553953281_thumb.png"],["Q26LC0530H070B","马洛-休闲椅","Q26LC05","休闲椅","胡桃木","696*692*798","16-JY12-13/01-26-15","17","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707315461971969_thumb.png"],["F26LC06XMYH096A","赫本-休闲椅","F26LC06","休闲椅","橡木雅黑","960*800*850","01-24-18","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1337063892351119360_thumb.png"],["Q26SZ0222R140A","字台-字台","Q26SZ02","字台","橡木-胡桃色","1400*600*1500","","0","10","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279735774567882752_thumb.png"],["Q26SZ0222R140A","字台-字台","Q26SZ02","字台","橡木-胡桃色","1400*600*1500","","0","10","10","2026-12-10","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279735774567882752_thumb.png"],["Q26SZ0422M140A","升降字台","Q26SZ04","字台","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005557310136321_thumb.png"],["Q26SZ0422R140A","Sora 索拉-升降字台","Q26SZ04","字台","橡木-胡桃色","1400*650*720（1200）","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005559776387073_thumb.png"],["Q26SZ0422R160A","Sora 索拉-升降字台","Q26SZ04","字台","橡木-胡桃色","1600*700*750（1200）","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005561827401728_thumb.png"],["Q26SZ0422R120A","Sora 索拉-升降字台","Q26SZ04","字台","橡木-胡桃色","1200*650*720（1200）","","-1","20","20","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970128383283201_thumb.png"],["Q26SZ0430H120A","Sora 索拉-升降字台","Q26SZ04","字台","胡桃木","1200*650*720（1200）","","5","10","10","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970130144890880_thumb.png"],["Q26XJ0530H103A","闲趣-茶具柜","Q26XJ05","小件","胡桃木","1030*350*1700","","33","3","3","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016420175818752_thumb.jpg"],["Q26XJ0630H103A","闲趣-茶具柜","Q26XJ06","小件","胡桃木","1030*350*1700","","33","2","2","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016821969170433_thumb.jpg"],["Q26XJ0322R056A","年华-梳妆凳","Q26XJ03","小件","橡木-胡桃色","560*340*480","16-LEX-41\n（生态皮）","33","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005581083451393_thumb.png"],["Q26XJ0330H056A","年华-梳妆凳","Q26XJ03","小件","胡桃木","560*340*480","16-LEX-41\n（生态皮）","76","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005582824087552_thumb.png"],["Q26XJ0430H045A","梳妆凳-梳妆凳","Q26XJ04","小件","胡桃木","450*380*480","16-LEX-41\n（生态皮）","48","1","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003579423174657_thumb.png"],["Q26XJ0430H045A","梳妆凳-梳妆凳","Q26XJ04","小件","胡桃木","450*380*480","16-LEX-41\n（生态皮）","48","1","1","2026-12-10","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003579423174657_thumb.png"],["Q26XJ0430H050A","梳妆凳-梳妆凳","Q26XJ04","小件","胡桃木","500*380*480","16-LEX-41\n（生态皮）","49","4","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003581872648192_thumb.png"],["Q26XJ0430H050A","梳妆凳-梳妆凳","Q26XJ04","小件","胡桃木","500*380*480","16-LEX-41\n（生态皮）","49","4","4","2026-12-10","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003581872648192_thumb.png"],["Q26XJ0122R110A","星轨-移动电视架","Q26XJ01","小件","橡木-胡桃色","1120*590*1180","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005573344960512_thumb.png"],["Q26XJ0130H110A","星轨-移动电视架","Q26XJ01","小件","胡桃木","1120*590*1180","","32","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005574963961857_thumb.png"],["Q26YD1130H080A","屉柜-屉柜","Q26YD11","屉柜","胡桃木","800*380*1021","","53","3","3","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279736181985800193_thumb.png"],["Q26YD1222M100A","十二生肖","Q26YD12","屉柜","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016826385772544_thumb.jpg"],["Q26YD1222R100A","十二生肖-屉柜","Q26YD12","屉柜","橡木-胡桃色","1000*380*1000","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016830361972737_thumb.jpg"],["Q26YD3122R080A","四季-屉柜","Q26YD31","屉柜","橡木-胡桃色","800*380*1000","","14","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015811112546305_thumb.png"],["Q26YD3130H080A","四季-屉柜","Q26YD31","屉柜","胡桃木","800*380*1000","","8","3","3","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015540085010433_thumb.png"],["Q26YD3222R150A","六福-屉柜","Q26YD32","屉柜","橡木-胡桃色","1500*380*800","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279736186385625089_thumb.png"],["Q26YD3230H150A","六福-屉柜","Q26YD32","屉柜","胡桃木","1500*380*800","","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279736188495360000_thumb.png"],["Q26YD3130H060A","四季","Q26YD31","屉柜","胡桃木","600*380*1000","","-1","0","0","","","",""],["Q26YC0522R150A","墨月-软包床","Q26YC05","床","橡木-胡桃色","1552*2107*1090","16-NBE-02\n（生态皮）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004593941426177_thumb.png"],["Q26YC0530H150A","墨月-软包床","Q26YC05","床","胡桃木","1552*2107*1090","16-NBE-02\n（生态皮）","23","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004597997318145_thumb.png"],["Q26YC0522R150B","墨月-软包床","Q26YC05","床","橡木-胡桃色","1552*2107*1090","16-NBE-22\n（生态皮）","21","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005591158169601_thumb.png"],["Q26YC0530H150B","墨月-软包床","Q26YC05","床","胡桃木","1552*2107*1090","16-NBE-22\n（生态皮）","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005595738349569_thumb.png"],["Q26YC0522R180B","墨月-软包床","Q26YC05","床","橡木-胡桃色","1852*2107*1090","16-NBE-22\n（生态皮）","93","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005593771220992_thumb.png"],["Q26YC0530H180B","墨月-软包床","Q26YC05","床","胡桃木","1852*2107*1090","16-NBE-22\n（生态皮）","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005597567066112_thumb.png"],["Q26YC0722R150A","莫奈-软包床","Q26YC07","床","橡木-胡桃色","1552*2190*1090","16-XN-04\n（真皮）","6","5","5","2026-12-07","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003918394236929_thumb.png"],["Q26YC0730H150A","莫奈-软包床","Q26YC07","床","胡桃木","1552*2190*1090","16-XN-04\n（真皮）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003925335810049_thumb.png"],["Q26YC0722R150B","莫奈-软包床","Q26YC07","床","橡木-胡桃色","1552*2190*1090","16-XN-08\n（真皮）","0","10","10","2026-12-15","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003920147456000_thumb.png"],["Q26YC0730H150B","莫奈-软包床","Q26YC07","床","胡桃木","1552*2190*1090","16-XN-08\n（真皮）","2","10","10","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004602439086081_thumb.png"],["Q26YC0722M180B","莫奈","Q26YC07","床","红橡木-本色","1960*1260*370","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003916519383040_thumb.png"],["Q26YC0722R180B","莫奈-软包床","Q26YC07","床","橡木-胡桃色","1852*2190*1090","16-XN-08\n（真皮）","0","27","7","2026-12-15","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003923578396672_thumb.png"],["Q26YC0722R180B","莫奈-软包床","Q26YC07","床","橡木-胡桃色","1852*2190*1090","16-XN-08\n（真皮）","0","27","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003923578396672_thumb.png"],["Q26YC0730H180B","莫奈-软包床","Q26YC07","床","胡桃木","1852*2190*1090","16-XN-08\n（真皮）","0","20","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004604636901376_thumb.png"],["Q26YC0822M150A","乔恩John","Q26YC08","床","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004607157678081_thumb.png"],["Q26YC0822R150A","乔恩John-软包床","Q26YC08","床","橡木-胡桃色","1700*2284*900","16-WJ-28\n（真皮）","7","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003933191741441_thumb.png"],["Q26YC0822M150B","乔恩John","Q26YC08","床","红橡木-本色","1050*525*730","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003929467199489_thumb.png"],["Q26YC0822R150B","乔恩John-软包床","Q26YC08","床","橡木-胡桃色","1700*2284*900","16-XN-08\n（真皮）","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003935146287104_thumb.png"],["Q26YC0830H150B","乔恩John-软包床","Q26YC08","床","胡桃木","1700*2284*900","16-XN-08\n（真皮）","10","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004612627050496_thumb.png"],["Q26YC0822R180A","乔恩John-软包床","Q26YC08","床","橡木-胡桃色","2000*2284*900","16-WJ-28\n（真皮）","8","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003936899506177_thumb.png"],["Q26YC0922R150A","华夫格-软包床","Q26YC09","床","橡木-胡桃色","1552*2155*1136","16-XN-08\n（真皮）","-2","10","10","2027-01-03","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003940447887361_thumb.png"],["Q26YC0930H150A","华夫格-软包床","Q26YC09","床","胡桃木","1552*2155*1136","16-XN-08\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003945007095809_thumb.png"],["Q26YC0922R150B","华夫格-软包床","Q26YC09","床","橡木-胡桃色","1552*2155*1136","16-WJ-28\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004622647242753_thumb.png"],["Q26YC0922R180A","华夫格-软包床","Q26YC09","床","橡木-胡桃色","1852*2155*1136","16-XN-08\n（真皮）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003943258071040_thumb.png"],["Q26YC0930H180A","华夫格-软包床","Q26YC09","床","胡桃木","1852*2155*1136","16-XN-08\n（真皮）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003948777775104_thumb.png"],["Q26YC0922R180B","华夫格-软包床","Q26YC09","床","橡木-胡桃色","1852*2155*1136","16-WJ-28\n（真皮）","8","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004624324964352_thumb.png"],["Q26YC0122R150C","启航家-实木床","Q26YC01","床","橡木-胡桃色","1552*2163*1050","","7","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004586098077697_thumb.png"],["Q26YC0222R150C","夏洛特-实木床","Q26YC02","床","橡木-胡桃色","1670*2190*1050","","24","2","2","2026-11-20","青岛艺源木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003588533202945_thumb.png"],["Q26YC0230H150C","夏洛特-实木床","Q26YC02","床","胡桃木","1670*2190*1050","","4","20","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003592341630977_thumb.png"],["Q26YC0222R180C","夏洛特-实木床","Q26YC02","床","橡木-胡桃色","1970*2190*1050","","24","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003590496137216_thumb.png"],["Q26YC0230H180C","夏洛特-实木床","Q26YC02","床","胡桃木","1970*2190*1050","","87","14","14","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003594409422848_thumb.png"],["Q26YC0322M150C","沐光","Q26YC03","床","红橡木-本色","","","1","0","0","","","",""],["Q26YC0322R150C","沐光-实木床","Q26YC03","床","橡木-胡桃色","1682*2147*1040","","0","10","10","2027-01-09","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003599518085120_thumb.png"],["Q26YC0322R180C","沐光-实木床","Q26YC03","床","橡木-胡桃色","1982*2147*1040","","0","10","10","2027-01-09","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003601120309249_thumb.png"],["Q26YC0330H180C","沐光-实木床","Q26YC03","床","胡桃木","1982*2147*1040","","0","10","10","2027-01-09","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003605062955009_thumb.png"],["Q26YC0130H150C-3-1BH","床头","Q26YC01-2","床","胡桃木","1650*1150*240","","1","0","0","","","",""],["Q26YC0130H150C-3-2CW","床望","Q26YC01-2","床","胡桃木","2100*295*160","","1","0","0","","","",""],["Q26YC0122R120C","启航家-实木床","Q26YC01","床","橡木-胡桃色","1252*2163*1050","","10","1","1","2026-12-12","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597113220886528_thumb.png"],["Q26YC0130H120C","启航家-实木床","Q26YC01","床","胡桃木","1252*2163*1050","","0","20","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597115527753729_thumb.png"],["Q26YC0522R120A","墨月-软包床","Q26YC05","床","橡木-胡桃色","1252*2107*1090","","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970142220292097_thumb.png"],["Q26YC0522R120B","墨月-软包床","Q26YC05","床","橡木-胡桃色","1252*2107*1090","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970144518770688_thumb.png"],["D26YC0222R150C","Yoga腰果-实木床","D26YC02","床","橡木-胡桃色","1665*2201*1050","","4","0","0","","","",""],["D26YC0230H150C","Yoga腰果-实木床","D26YC02","床","胡桃木","1665*2201*1050","","5","0","0","","","",""],["D26YC0222R180C","Yoga腰果-实木床","D26YC02","床","橡木-胡桃色","1965*2201*1050","","5","0","0","","","",""],["D26YC0230H180C","Yoga腰果-实木床","D26YC02","床","胡桃木","1965*2201*1050","","20","0","0","","","",""],["D26YC0430H150A","甜梦-软包床","D26YC04","床","胡桃木","1574*2280*1010","","5","0","0","","","",""],["D26YC0430H150B","甜梦-软包床","D26YC04","床","胡桃木","1574*2280*1010","","2","0","0","","","",""],["D26YC0422R180A","甜梦-软包床","D26YC04","床","橡木-胡桃色","1874*2280*1010","","5","0","0","","","",""],["D26YC0430H180A","甜梦-软包床","D26YC04","床","胡桃木","1874*2280*1010","","20","0","0","","","",""],["D26YC0430H180B","甜梦-软包床","D26YC04","床","胡桃木","1874*2280*1010","","5","0","0","","","",""],["Q26YC1222R180A","床","Q26YC12","床","橡木-胡桃色","","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707860310466560_thumb.png"],["Q26YC1222R180B","马洛-床","Q26YC12","床","橡木-胡桃色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707862114017281_thumb.png"],["Q26YC1230H180B","马洛-床","Q26YC12","床","胡桃木","","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707870997553153_thumb.png"],["F26YC0122R150A","香颂-床","F26YC01","床","橡木-胡桃色","","","1","5","5","2027-01-03","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970478465052672_thumb.png"],["F26YC0130H150A","香颂-床","F26YC01","床","胡桃木","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970485003972608_thumb.png"],["F26YC0122R180A","香颂-床","F26YC01","床","橡木-胡桃色","","","-3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970481564643328_thumb.png"],["F26YC0130H180A","香颂-床","F26YC01","床","胡桃木","","","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970489680621568_thumb.png"],["Q26CD03H26120A","云漾床垫","Q26CD03","床垫","无","","","3","5","5","2026-12-30","唐山意美科技有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597110817550337_thumb.png"],["Q26CD03H21120A","云漾床垫","Q26CD03","床垫","无","","","7","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597106388365312_thumb.png"],["Q26CD03H21150A","云漾床垫","Q26CD03","床垫","无","","","8","20","20","2026-12-30","唐山意美科技有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597109135634433_thumb.png"],["Q26CD03H21180A","云漾床垫","Q26CD03","床垫","无","","","16","30","30","2026-12-30","唐山意美科技有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326597110079352832_thumb.png"],["Y26CD04H25120A","乐享-AB床垫","Y26CD04","床垫","无","","","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970151410012161_thumb.png"],["Y26CD04H25150A","乐享-AB床垫","Y26CD04","床垫","无","","","-1","20","20","2026-12-30","唐山意美科技有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970155247800320_thumb.png"],["Y26CD04H25180A","乐享-AB床垫","Y26CD04","床垫","无","","","16","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970159337246721_thumb.png"],["D26CD03H26120A","云漫床垫","D26CD03","床垫","无","","","10","0","0","","","",""],["D26CD03H26150A","云漫床垫","D26CD03","床垫","无","","","19","0","0","","","",""],["D26CD03H26180A","云漫床垫","D26CD03","床垫","无","","","24","0","0","","","",""],["Q26NT0122R045A","涟漪-床头柜","Q26NT01","床头柜","橡木-胡桃色","450*360*520","","-1","50","50","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004555001507841_thumb.png"],["Q26NT0222R045A","秋月Pro-床头柜","Q26NT02","床头柜","橡木-胡桃色","450*360*520","","26","1","1","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004558872850433_thumb.png"],["Q26NT0230H045A","秋月Pro-床头柜","Q26NT02","床头柜","胡桃木","450*360*520","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005548820865024_thumb.png"],["Q26NT0322R045A","秋月-床头柜","Q26NT03","床头柜","橡木-胡桃色","450*360*520","","29","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005550548918273_thumb.png"],["Q26NT0330H045A","秋月-床头柜","Q26NT03","床头柜","胡桃木","450*360*520","","56","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004562945519617_thumb.png"],["Q26NT0422R045A","藏珍阁-床头柜","Q26NT04","床头柜","橡木-胡桃色","450*400*470","","66","1","1","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004566909136897_thumb.png"],["Q26NT0430H045A","藏珍阁-床头柜","Q26NT04","床头柜","胡桃木","450*400*470","","9","52","2","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004568989511680_thumb.png"],["Q26NT0430H045A","藏珍阁-床头柜","Q26NT04","床头柜","胡桃木","450*400*470","","9","52","50","2026-12-20","高密创家家具有限公司","默认业务类型","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004568989511680_thumb.png"],["Q26NT0522M045A","月半弯","Q26NT05","床头柜","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003897896673280_thumb.png"],["Q26NT0522R045A","月半弯-床头柜","Q26NT05","床头柜","橡木-胡桃色","450*350*540","","0","20","20","2027-01-09","河南曲美家居有限责任公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003900325175297_thumb.png"],["Q26NT0530H045A","月半弯-床头柜","Q26NT05","床头柜","胡桃木","450*350*540","","37","3","3","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003902472658944_thumb.png"],["Q26NT0622R045A","观澜-床头柜","Q26NT06","床头柜","橡木-胡桃色","450*400*570","","3","30","30","2027-01-09","河南曲美家居有限责任公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004573213175809_thumb.png"],["Q26NT0630H045A","观澜-床头柜","Q26NT06","床头柜","胡桃木","450*400*570","","13","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003555826020353_thumb.png"],["Q26NT1022R042A","简栖-床头柜","Q26NT10","床头柜","橡木-胡桃色","420*380*470","","25","0","0","","","",""],["Q26NT1030H042A","简栖-床头柜","Q26NT10","床头柜","胡桃木","420*380*470","","-5","0","0","","","",""],["F26NT0122R050A","香颂-床头柜","F26NT01","床头柜","橡木-胡桃色","500*380*536","","0","10","10","2027-01-03","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970471296987136_thumb.png"],["F26NT0130H050A","香颂-床头柜","F26NT01","床头柜","胡桃木","500*380*536","","0","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970475419987969_thumb.png"],["Q26NT0730H043A","床头柜","Q26NT07","床头柜","胡桃木","φ428*550","","-2","0","0","","","",""],["Q26CT0113M150A","床铺板","Q26CT01","床铺板","红橡木-本色","","","5","0","0","","","",""],["Q26CT0113M180A","床铺板","Q26CT01","床铺板","红橡木-本色","","","18","0","0","","","",""],["Q26CT0213M150A","加密床铺板","Q26CT02","床铺板","红橡木-本色","","","71","0","0","","","",""],["Q26CT0213M180A","加密床铺板","Q26CT02","床铺板","红橡木-本色","","","64","0","0","","","",""],["Q26X-SF30H080A","形象沙发","Q26X-","形象用品","无","","","1","0","0","","","",""],["Q26YK0130H010A","胡桃色木材样块","Q26YK01","样块","胡桃木","100*150*20","","5","0","0","","","",""],["Q26YK0222R010A","橡木胡桃色木材样块","Q26YK02","样块","橡木-胡桃色","100*150*20","","5","0","0","","","",""],["Q26YK16XN01013","真皮样块","Q26YK16","样块","无","80*130","","1","0","0","","","",""],["Q26HZ0130H055A","梳妆台-梳妆台","Q26HZ01","梳妆台","胡桃木","550*420*810","","19","2","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005529032138752_thumb.png"],["Q26HZ0130H055A","梳妆台-梳妆台","Q26HZ01","梳妆台","胡桃木","550*420*810","","19","2","2","2026-12-10","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005529032138752_thumb.png"],["Q26HZ0230H060A","梳妆台-梳妆台","Q26HZ02","梳妆台","胡桃木","600*420*1435","","32","3","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005531670355969_thumb.png"],["Q26HZ0230H060A","梳妆台-梳妆台","Q26HZ02","梳妆台","胡桃木","600*420*1435","","32","3","3","2026-12-10","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005531670355969_thumb.png"],["Q26HZ0322R075A","爱丽丝-梳妆台","Q26HZ03","梳妆台","橡木-胡桃色","750*530（640）*1295","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005535843688449_thumb.png"],["Q26HZ0330H075A","爱丽丝-梳妆台","Q26HZ03","梳妆台","胡桃木","750*530（640）*1295","","51","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005537731125248_thumb.png"],["Q26HZ0422R170A","莞莞-梳妆台","Q26HZ04","梳妆台","橡木-胡桃色","1700*460*1100","","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003879877943296_thumb.png"],["Q26HZ0430H170A","莞莞-梳妆台","Q26HZ04","梳妆台","胡桃木","1700*460*1100","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004546977804289_thumb.png"],["Q26HZ0522R150A","红妆-梳妆台","Q26HZ05","梳妆台","橡木-胡桃色","1500（1110-1610）*460*1100","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003884055470080_thumb.png"],["Q26HZ0530H150A","红妆-梳妆台","Q26HZ05","梳妆台","胡桃木","1500（1110-1610）*460*1100","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004548856852480_thumb.png"],["Q26SF0122R230A","卡昆沙发","Q26SF01","沙发","橡木-胡桃色","2300*950*850","16-WJ-28（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279012248537837569_thumb.jpg"],["Q26SF0130H230A","卡昆沙发","Q26SF01","沙发","胡桃木","2300*950*850","16-WJ-28\n（真皮）","10","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011041912074241_thumb.png"],["Q26SF0122R230B","卡昆沙发","Q26SF01","沙发","橡木-胡桃色","2300*950*850","16-XN-08\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279012257794666496_thumb.jpg"],["Q26SF0130H230B","卡昆沙发","Q26SF01","沙发","胡桃木","2300*950*850","16-XN-08\n（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279012312190595072_thumb.jpg"],["Q26SF0130H260A","卡昆沙发","Q26SF01","沙发","胡桃木","2600*950*850","16-WJ-28\n（真皮）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011044256690176_thumb.png"],["Q26SF0122R280A","卡昆沙发","Q26SF01","沙发","橡木-胡桃色","2800*950*850","16-WJ-28\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279012276698394624_thumb.jpg"],["Q26SF0130H300A","卡昆沙发","Q26SF01","沙发","胡桃木","3000*950*850","16-WJ-28\n（真皮）","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010315244711936_thumb.png"],["Q26SF0130H300B","卡昆沙发","Q26SF01","沙发","胡桃木","3000*950*850","16-XN-08\n（真皮）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279012330129633280_thumb.jpg"],["Q26SF0230H260A","山丘沙发","Q26SF02","沙发","胡桃木","2600*1000*770/900","16-XN-01\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011953233666048_thumb.png"],["Q26SF0230H260B","山丘沙发","Q26SF02","沙发","胡桃木","2600*1000*770/900","16-XN-04\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011954772975617_thumb.png"],["Q26SF0230H280A","山丘沙发","Q26SF02","沙发","胡桃木","2800*1000*770/900","16-XN-01\n（真皮）","25","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011956584914944_thumb.png"],["Q26SF0230H280B","山丘沙发","Q26SF02","沙发","胡桃木","2800*1000*770/900","16-XN-04\n（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011667433795584_thumb.png"],["Q26SF0222R320A","山丘沙发","Q26SF02","沙发","橡木-胡桃色","3200*1000*770/900","16-XN-01\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011948179529729_thumb.png"],["Q26SF0230H320A","山丘沙发","Q26SF02","沙发","胡桃木","3200*1000*770/900","16-XN-01\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011669711302657_thumb.png"],["Q26SF0230H320B","山丘沙发","Q26SF02","沙发","胡桃木","3200*1000*770/900","16-XN-04\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011958778535937_thumb.png"],["Q26SF0330H230A","泡芙沙发","Q26SF03","沙发","胡桃木","2300*970*840","16-XN-08（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011674190819329_thumb.png"],["Q26SF0330H230C","泡芙沙发","Q26SF03","沙发","胡桃木","2300*970*840","01-26-06\n（面料）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009928517300224_thumb.png"],["Q26SF0322R260C","泡芙沙发","Q26SF03","沙发","橡木-胡桃色","2600*970*840","01-26-06\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009924469796864_thumb.png"],["Q26SF0330H280C","泡芙沙发","Q26SF03","沙发","胡桃木","2800*970*840","01-26-06\n（面料）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009939074363392_thumb.png"],["Q26SF0330H300B","泡芙沙发","Q26SF03","沙发","胡桃木","3000*970*840","01-26-10\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009529236336640_thumb.png"],["Q26SF0430H223B","三人沙发","Q26SF04","沙发","胡桃木","2230*960*850","16-XN-08\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011965845938177_thumb.png"],["Q26SF0430H286B","海岸线-沙发","Q26SF04","沙发","胡桃木","2860*960*850","16-XN-08\n（真皮）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011384062423041_thumb.png"],["Q26SF0522R220A","卡佩拉沙发","Q26SF05","沙发","橡木-胡桃色","2200*960*850","16-XN-01（真皮）01-23-59（面料）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011060731916288_thumb.png"],["Q26SF0530H220A","卡佩拉沙发","Q26SF05","沙发","胡桃木","2200*960*850","16-XN-01（真皮）\n01-23-59\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011397513555969_thumb.png"],["Q26SF0530H220B","卡佩拉沙发","Q26SF05","沙发","胡桃木","2200*960*850","16-XN-04\n（真皮）\n01-25-14\n（面料）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011399203860480_thumb.png"],["Q26SF0530H240A","卡佩拉沙发","Q26SF05","沙发","胡桃木","2400*960*850","16-XN-01（真皮）\n01-23-59\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011072618573825_thumb.png"],["Q26SF0522R240B","卡佩拉沙发","Q26SF05","沙发","橡木-胡桃色","2400*960*850","16-XN-04\n（真皮）\n01-25-14\n（面料）","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319310632763580417_thumb.png"],["Q26SF0522R260A","卡佩拉沙发","Q26SF05","沙发","橡木-胡桃色","2600*960*850","16-XN-01（真皮）\n01-23-59\n（面料）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011067988062209_thumb.png"],["Q26SF0530H260A","卡佩拉沙发","Q26SF05","沙发","胡桃木","2600*960*850","16-XN-01（真皮）\n01-23-59\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011075726553088_thumb.png"],["Q26SF0522R280A","卡佩拉沙发","Q26SF05","沙发","橡木-胡桃色","2800*960*850","16-XN-01（真皮）\n01-23-59\n（面料）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011690540216321_thumb.png"],["Q26SF0622R220A","糯米沙发","Q26SF06","沙发","橡木-胡桃色","2200*880*800","16-XN-02（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011700090646529_thumb.png"],["Q26SF0630H220A","糯米沙发","Q26SF06","沙发","胡桃木","2200*880*800","16-XN-02\n（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011705622933505_thumb.png"],["Q26SF0622R220B","糯米沙发","Q26SF06","沙发","橡木-胡桃色","2200*880*800","01-25-06\n（面料）","1","5","5","2026-12-28","曲美家居集团股份有限公司-西区","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011079425929216_thumb.png"],["Q26SF0622R265A","糯米沙发","Q26SF06","沙发","橡木-胡桃色","2650*880*800","16-XN-02\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011702695309312_thumb.png"],["Q26SF0622R265B","糯米沙发","Q26SF06","沙发","橡木-胡桃色","2650*880*800","01-25-06\n（面料）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009946192097280_thumb.png"],["Q26SF0630H265B","糯米沙发","Q26SF06","沙发","胡桃木","2650*880*800","01-25-06\n（面料）","12","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010339059970048_thumb.png"],["Q26SF0622R280A","糯米沙发","Q26SF06","沙发","橡木-胡桃色","2800*880*800","16-XN-02\n（真皮）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011081195925505_thumb.png"],["Q26SF0622R280B","糯米沙发","Q26SF06","沙发","橡木-胡桃色","2800*880*800","01-25-06\n（面料）","8","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009948427661313_thumb.png"],["Q26SF0622M310A","糯米沙发","Q26SF06","沙发","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011697892831232_thumb.png"],["Q26SF0622R310B","糯米沙发","Q26SF06","沙发","橡木-胡桃色","3100*880*800","01-25-06\n（面料）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009950042468352_thumb.png"],["Q26SF0630H310B","糯米沙发","Q26SF06","沙发","胡桃木","3100*880*800","01-25-06\n（面料）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009953469214720_thumb.png"],["Q26SF0722R220A","黑鲸沙发","Q26SF07","沙发","橡木-胡桃色","2200*970*850","16-WJ-28（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011973697675265_thumb.png"],["Q26SF0730H260A","黑鲸沙发","Q26SF07","沙发","胡桃木","2600*970*850","16-WJ-28\n（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011420091494401_thumb.png"],["Q26SF0722R280A","黑鲸沙发","Q26SF07","沙发","橡木-胡桃色","2800*970*850","16-WJ-28\n（真皮）","20","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011977661292545_thumb.png"],["Q26SF0830H220A","面包-沙发","Q26SF08","沙发","胡桃木","2200*950*840","16-XN-08\n（真皮）\n01-26-05\n（面料）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009965913714688_thumb.png"],["Q26SF0822R220B","面包-沙发","Q26SF08","沙发","橡木-胡桃色","2200*950*840","16-WJ-28\n（真皮）\n01-22-23\n（面料）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010356806070273_thumb.png"],["Q26SF0830H220B","面包-沙发","Q26SF08","沙发","胡桃木","2200*950*840","16-WJ-28\n（真皮）\n01-22-23\n（面料）","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010358672535552_thumb.png"],["Q26SF0830H250A","面包-沙发","Q26SF08","沙发","胡桃木","2500*950*840","16-XN-08\n（真皮）\n01-26-05\n（面料）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009967767597057_thumb.png"],["Q26SF0822R250B","面包-沙发","Q26SF08","沙发","橡木-胡桃色","2500*950*840","16-WJ-28\n（真皮）\n01-22-23\n（面料）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009537004187648_thumb.png"],["Q26SF0822R280A","面包-沙发","Q26SF08","沙发","橡木-胡桃色","2800*950*840","16-XN-08\n（真皮）\n01-26-05\n（面料）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009964244381697_thumb.png"],["Q26SF0930H178A","云舟功能沙发","Q26SF09","沙发","胡桃木","1780*1020*790","16-WJ-28\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011985848573952_thumb.png"],["Q26SF0922R178B","云舟功能沙发","Q26SF09","沙发","橡木-胡桃色","1780*1020*790","16-XN-08\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011421601443840_thumb.png"],["Q26SF0930H178B","云舟功能沙发","Q26SF09","沙发","胡桃木","1780*1020*790","16-XN-08\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011988558094337_thumb.png"],["Q26SF0922R261B","云舟功能沙发","Q26SF09","沙发","橡木-胡桃色","2610*1020*790","16-XN-08\n（真皮）","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011110182760449_thumb.png"],["Q26SF0930H261B","云舟功能沙发","Q26SF09","沙发","胡桃木","2610*1020*790","16-XN-08\n（真皮）","18","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011715487936513_thumb.png"],["Q26SF0930H344B","云舟功能沙发","Q26SF09","沙发","胡桃木","3440*1020*790","16-XN-08\n（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011112166666240_thumb.png"],["Q26SF1030H212A","华夫格功能沙发","Q26SF10","沙发","胡桃木","2120*1015*870","16-WJ-28\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011719438970881_thumb.png"],["Q26SF1030H212B","华夫格功能沙发","Q26SF10","沙发","胡桃木","2120*1015*870","16-XN-08\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011120446222336_thumb.png"],["Q26SF1022R305A","华夫格功能沙发","Q26SF10","沙发","橡木-胡桃色","3050*1015*870","16-WJ-28\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011426009657344_thumb.png"],["Q26SF1030H305A","华夫格功能沙发","Q26SF10","沙发","胡桃木","3050*1015*870","16-WJ-28\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011430023606272_thumb.png"],["Q26SF1030H358A","华夫格功能沙发","Q26SF10","沙发","胡桃木","3580*1015*870","16-WJ-28\n（真皮）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011122203635713_thumb.png"],["Q26SF1130H275A","浪格功能沙发","Q26SF11","沙发","胡桃木","2750*1015*870","01-24-21\n（面料）","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009995479363584_thumb.png"],["Q26SF1122R305A","浪格功能沙发","Q26SF11","沙发","橡木-胡桃色","3050*1015*870","01-24-21\n（面料）","16","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279009993948442625_thumb.png"],["Q26SF1230H192A","屿序沙发","Q26SF12","沙发","胡桃木","1920*960*740","01-25-12\n（面料）","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011130420277249_thumb.png"],["Q26SF1222R283A","屿序沙发","Q26SF12","沙发","橡木-胡桃色","2830*960*740","01-25-12\n（面料）","12","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010004891381761_thumb.png"],["Q26SF1230H283A","屿序沙发","Q26SF12","沙发","胡桃木","2830*960*740","01-25-12\n（面料）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010009832271872_thumb.png"],["Q26SF1222R313A","屿序沙发","Q26SF12","沙发","橡木-胡桃色","3130*960*740","01-25-12\n（面料）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279010006430691328_thumb.png"],["Q26SF1222R091A","屿序单背沙发","Q26SF12","沙发","橡木-胡桃色","910*960*740","01-25-12（面料）","18","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011735310217217_thumb.png"],["Q26SF1222R091B","屿序单背沙发","Q26SF12","沙发","橡木-胡桃色","910*960*740","01-25-21\n（面料）","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011738158149632_thumb.png"],["Q26SF1230H091B","屿序单背沙发","Q26SF12","沙发","胡桃木","910*960*740","01-25-21\n（面料）","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011739928145921_thumb.png"],["Q26SF1330H222B","乐祺沙发","Q26SF13","沙发","胡桃木","2220*930*860","16-MT-5\n（真皮）","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319311099111481345_thumb.png"],["Q26SF1322R312A","乐祺沙发","Q26SF13","沙发","橡木-胡桃色","3120*930*860","16-XN-01\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279012013287710720_thumb.png"],["Q26SF1330H312A","乐祺沙发","Q26SF13","沙发","胡桃木","3120*930*860","16-XN-01\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279012020241866752_thumb.png"],["Q26SF1322R229B","乐祺沙发","Q26SF13","沙发","橡木-胡桃色","2290*860*860","16-MT-5\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279011745745645568_thumb.png"],["D26SF1430H220A","黑天鹅-沙发","D26SF14","沙发","胡桃木","2200*960*830","","5","0","0","","","",""],["D26SF1430H260A","黑天鹅-沙发","D26SF14","沙发","胡桃木","2600*960*830","","3","0","0","","","",""],["D26SF1430H280A","黑天鹅-沙发","D26SF14","沙发","胡桃木","2800*960*830","","10","0","0","","","",""],["D26SF1530H220C","赫本-沙发","D26SF15","沙发","胡桃木","2200*880*800","","3","0","0","","","",""],["D26SF1530H265C","赫本-沙发","D26SF15","沙发","胡桃木","2650*880*800","","10","0","0","","","",""],["D26SF1530H280A","赫本-沙发","D26SF15","沙发","胡桃木","2800*880*800","","10","0","0","","","",""],["D26SF1530H280C","赫本-沙发","D26SF15","沙发","胡桃木","2800*880*800","","1","0","0","","","",""],["D26SF1530H310C","赫本-沙发","D26SF15","沙发","胡桃木","3100*880*800","","3","0","0","","","",""],["Q26SF1630H288A","海豚-沙发","Q26SF16","沙发","胡桃木","2880*1000*880","","9","0","0","","","",""],["Q26SF1730H222A","星屿-沙发","Q26SF17","沙发","胡桃木","2220*960*880","","3","0","0","","","",""],["Q26SF1722R282A","星屿-沙发","Q26SF17","沙发","橡木-胡桃色","2820*960*880","","10","0","0","","","",""],["Q26SF1730H282A","星屿-沙发","Q26SF17","沙发","胡桃木","2820*960*880","","1","0","0","","","",""],["Q26SF1722R282B","星屿-沙发","Q26SF17","沙发","橡木-胡桃色","2820*960*880","","3","0","0","","","",""],["Q26SF1730H282B","星屿-沙发","Q26SF17","沙发","胡桃木","2820*960*880","","1","0","0","","","",""],["Q26SF1830H153A","马洛-沙发","Q26SF18","沙发","胡桃木","1532*890*887","16-JY12-13/16-XN-08","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707476028334080_thumb.png"],["Q26SF1830H223A","马洛-沙发","Q26SF18","沙发","胡桃木","2232*890*887","16-JY12-13/16-XN-08","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707483045404673_thumb.png"],["Q26SF1922R073A","马洛-沙发","Q26SF19","沙发","橡木-胡桃色","729*775*802","16-JY12-11/01-24-25","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707679225569281_thumb.png"],["Q26SF1930H073A","马洛-沙发","Q26SF19","沙发","胡桃木","729*775*802","16-JY12-11/01-24-25","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707697353351169_thumb.png"],["Q26SF1930H145D","马洛-沙发","Q26SF19","沙发","胡桃木","1450*775*802","16-JY12-13/01-24-25","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1316707715120422912_thumb.png"],["Q26SF1330H229B-G","乐祺沙发","Q26SF13","沙发","胡桃木","2290*860*860","16-MT-5","-1","0","0","","","",""],["Q26SF0230H230A-GX","改型沙发","Q26SF02","沙发","胡桃木","","16-XN-08","-1","0","0","","","",""],["Q26DZ1122R180A","繁花-电视柜","Q26DZ11","电视柜","橡木-胡桃色","1800*380*542","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015765331718145_thumb.png"],["Q26DZ1130H180A","繁花-电视柜","Q26DZ11","电视柜","胡桃木","1800*380*542","","1","5","5","2026-12-30","河南曲美家居有限责任公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015771312795648_thumb.png"],["Q26DZ1122R200A","繁花-电视柜","Q26DZ11","电视柜","橡木-胡桃色","2000*380*542","","-1","20","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015766988468224_thumb.png"],["Q26DZ1122R220A","繁花-电视柜","Q26DZ11","电视柜","橡木-胡桃色","2200*380*542","","3","20","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015769446330369_thumb.png"],["Q26DZ1222R070A","此刻-边柜","Q26DZ12","电视柜","橡木-胡桃色","700*380*1250","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016039307845632_thumb.png"],["Q26DZ1230H070A","此刻-边柜","Q26DZ12","电视柜","胡桃木","700*380*1250","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016041472106497_thumb.png"],["Q26DZ1322R080A","小世界-边柜","Q26DZ13","电视柜","橡木-胡桃色","800*380*1250","","0","5","5","2026-12-30","河南曲美家居有限责任公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1329017862770585601_thumb.png"],["Q26DZ1330H080A","小世界-边柜","Q26DZ13","电视柜","胡桃木","800*380*1250","","95","5","5","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1329017867350765569_thumb.png"],["Q26DZ1522R090A","小世界PLUS-边柜","Q26DZ15","电视柜","橡木-胡桃色","900*380*1800","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016048006832129_thumb.png"],["Q26DZ1530H090A","小世界PLUS-边柜","Q26DZ15","电视柜","胡桃木","900*380*1800","","11","13","13","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016049248346112_thumb.png"],["Q26DZ2122R180A","遇见-电视柜","Q26DZ21","电视柜","橡木-胡桃色","1800*350*580","","59","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015501434499072_thumb.png"],["Q26DZ2130H180A","遇见-电视柜","Q26DZ21","电视柜","胡桃木","1800*350*580","","19","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016055539802113_thumb.png"],["Q26DZ2122R200A","遇见-电视柜","Q26DZ21","电视柜","橡木-胡桃色","2000*350*580","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015503439376385_thumb.png"],["Q26DZ2222R070B","全能魔方-电视柜","Q26DZ22","电视柜","橡木-胡桃色","700*350*396","","11","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014697004740608_thumb.png"],["Q26DZ2230H070B","全能魔方-电视柜","Q26DZ22","电视柜","胡桃木","700*350*396","","-9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015507126169601_thumb.png"],["Q26DZ2322R070B","全能魔方-电视柜","Q26DZ23","电视柜","橡木-胡桃色","700*350*396","","40","1","1","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015510389338112_thumb.png"],["Q26DZ2330H070B","全能魔方-电视柜","Q26DZ23","电视柜","胡桃木","700*350*396","","33","1","1","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015792519196673_thumb.png"],["Q26DZ2422R070B","全能魔方-电视柜","Q26DZ24","电视柜","橡木-胡桃色","700*350*396","","19","4","4","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015514386509824_thumb.png"],["Q26DZ2430H070B","全能魔方-电视柜","Q26DZ24","电视柜","胡桃木","700*350*396","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015516877926401_thumb.png"],["Q26DZ2522R070B","全能魔方-电视柜","Q26DZ25","电视柜","橡木-胡桃色","700*350*396","","13","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015794368884736_thumb.png"],["Q26DZ2530H070B","全能魔方-电视柜","Q26DZ25","电视柜","胡桃木","700*350*396","","30","6","6","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015796348596225_thumb.png"],["Q26DZ2630H070B","全能魔方-电视柜","Q26DZ26","电视柜","胡桃木","700*350*396","","8","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015798487691264_thumb.png"],["Q26DZ2722R070B","全能魔方-电视柜","Q26DZ27","电视柜","橡木-胡桃色","700*350*396","","13","1","0","2026-10-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015530006097920_thumb.png"],["Q26DZ2722R070B","全能魔方-电视柜","Q26DZ27","电视柜","橡木-胡桃色","700*350*396","","13","1","1","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015530006097920_thumb.png"],["Q26DZ2822R070B","全能魔方-电视柜底座","Q26DZ28","电视柜","橡木-胡桃色","700*330*45","","75","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016057431433216_thumb.png"],["Q26DZ2830H070B","全能魔方-电视柜底座","Q26DZ28","电视柜","胡桃木","700*330*45","","57","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016384251604992_thumb.png"],["Q26DZ3122R200A","守护-电视柜","Q26DZ31","电视柜","橡木-胡桃色","2000*380*540","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016058912022529_thumb.png"],["Q26DZ3122R220A","守护-电视柜","Q26DZ31","电视柜","橡木-胡桃色","2200*380*540","","19","1","1","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016060933677056_thumb.png"],["Q26DZ3130H180A","守护-电视柜","Q26DZ31","电视柜","胡桃木","1800*380*540","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970126453903360_thumb.png"],["Q26DZ1330H060A","小世界-边柜","Q26DZ13","电视柜","胡桃木","600*380*1250","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1329017865152950272_thumb.png"],["F26DZ0130H232A","夜曲-电视柜","F26DZ01","电视柜","胡桃木","2318*380*596","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1329017857900998656_thumb.png"],["Q26XC0130H150FC-L","起航家储物床","Q26XC01","箱体床","胡桃木","","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326599964785577985_thumb.jpg"],["Q26XC0130H150FC-R","起航家储物床","Q26XC01","箱体床","胡桃木","","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1327194330562490368_thumb.jpg"],["Q26XC0130H180FC-L","起航家储物床","Q26XC01","箱体床","胡桃木","","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326599974482808833_thumb.jpg"],["Q26XC0722R180FA-R","莫奈储物床","Q26XC07","箱体床","橡木-胡桃色","","16-XN-04\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1327194374229389312_thumb.jpg"],["Q26XC0930H180FA-L","华夫格储物床","Q26XC09","箱体床","胡桃木","","16-XN-08\n（真皮）","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326599585662431232_thumb.jpg"],["Q26XC0922R180FA-R","华夫格储物床","Q26XC09","箱体床","橡木-胡桃色","","16-XN-08\n（真皮）","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1327194447495491584_thumb.jpg"],["Q26XC0930H180FA-R","华夫格储物床","Q26XC09","箱体床","胡桃木","","16-XN-08\n（真皮）","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1327194469792411648_thumb.jpg"],["Q26XC0130H150F1C","起航家储物床","Q26XC01","箱体床","胡桃木","","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1327194328079462401_thumb.jpg"],["Q26XC0122R180F1C","起航家储物床","Q26XC01","箱体床","橡木-胡桃色","","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1327194319346921473_thumb.jpg"],["Q26XC0130H180F1C","起航家储物床","Q26XC01","箱体床","胡桃木","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1327194336493236225_thumb.jpg"],["Q26XC0130H180FC-L-GX","改型床","Q26XC01","箱体床","胡桃木","","","-1","0","0","","","",""],["Q26TT0122R070A","圆舞曲-圆茶几","Q26TT01","茶几","橡木-胡桃色","φ700*460","","4","20","20","2027-01-15","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008281623834625_thumb.jpg"],["Q26TT0130H070A","圆舞曲-圆茶几","Q26TT01","茶几","胡桃木","φ700*460","","34","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008294026391553_thumb.jpg"],["Q26TT0122R090A","圆舞曲-圆茶几","Q26TT01","茶几","橡木-胡桃色","φ900*360","","31","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008288213086208_thumb.jpg"],["Q26TT0130H090A","圆舞曲-圆茶几","Q26TT01","茶几","胡桃木","φ900*360","","15","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008299915194368_thumb.jpg"],["Q26TT0222R120A","瓦力-移动茶几","Q26TT02","茶几","橡木-胡桃色","1200*600*430","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008019895070721_thumb.jpg"],["Q26TT0230H120A","瓦力-移动茶几","Q26TT02","茶几","胡桃木","1200*600*430","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008305913049089_thumb.jpg"],["Q26TT0230H130A","瓦力-移动茶几","Q26TT02","茶几","胡桃木","1300*600*430","","26","10","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008311847989248_thumb.jpg"],["Q26TT0230H130A","瓦力-移动茶几","Q26TT02","茶几","胡桃木","1300*600*430","","26","10","10","2026-12-10","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008311847989248_thumb.jpg"],["Q26TT0322R070A","云栖-圆茶几","Q26TT03","茶几","橡木-胡桃色","φ700*450","","4","40","40","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008331636715521_thumb.jpg"],["Q26TT0322R090A","云栖-圆茶几","Q26TT03","茶几","橡木-胡桃色","φ900*380","","-1","40","40","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008337835896832_thumb.jpg"],["Q26TT0330H090A","云栖-圆茶几","Q26TT03","茶几","胡桃木","φ900*380","","14","30","30","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008350506889216_thumb.jpg"],["Q26TT0422R080A","摩卡-方茶几","Q26TT04","茶几","橡木-胡桃色","800*800*420","","23","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008369054101505_thumb.jpg"],["Q26TT0430H080A","摩卡-方茶几","Q26TT04","茶几","胡桃木","800*800*420","","3","5","5","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008381838340097_thumb.jpg"],["Q26TT0422R125A","摩卡-方茶几","Q26TT04","茶几","橡木-胡桃色","1250*650*420","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008375102287872_thumb.jpg"],["Q26TT0530H120A","魔方-茶几","Q26TT05","茶几","胡桃木","1200*650*430","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008393875992577_thumb.jpg"],["Q26TT0522R130A","魔方-茶几","Q26TT05","茶几","橡木-胡桃色","1300*650*430","","20","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005955861291008_thumb.jpg"],["Q26TT0530H140A","魔方-茶几","Q26TT05","茶几","胡桃木","1400*700*430","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008406198857729_thumb.jpg"],["Q26TT0622M120A","可可","Q26TT06","茶几","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008032591228929_thumb.png"],["Q26TT0622R130A","可可-升降茶几","Q26TT06","茶几","橡木-胡桃色","1300*700*440（765）","","13","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008037884440577_thumb.png"],["Q26TT0630H130A","可可-升降茶几","Q26TT06","茶几","胡桃木","1300*700*440（765）","","2","20","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008041407655937_thumb.png"],["Q26TT0622R140A","可可-升降茶几","Q26TT06","茶几","橡木-胡桃色","1400*700*440（765）","","5","20","20","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008039876734976_thumb.png"],["Q26TT0630H140A","可可-升降茶几","Q26TT06","茶几","胡桃木","1400*700*440（765）","","-3","20","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008042707890176_thumb.png"],["Q26TT0722R096A","飞碟-移动茶几","Q26TT07","茶几","橡木-胡桃色","960*730*600/730*480*620（闭合尺寸）","","13","2","2","2026-11-10","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004577776578561_thumb.png"],["Q26TT0730H096A","飞碟-移动茶几","Q26TT07","茶几","胡桃木","960*730*600/730*480*620（闭合尺寸）","","6","10","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005563224104961_thumb.png"],["Q26TT0730H096A","飞碟-移动茶几","Q26TT07","茶几","胡桃木","960*730*600/730*480*620（闭合尺寸）","","6","10","10","2026-11-10","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005563224104961_thumb.png"],["Q26TT1022R060A","月球车-升降茶几","Q26TT10","茶几","橡木-胡桃色","φ600*540(800)","","21","7","7","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008414998507520_thumb.png"],["Q26TT1030H060A","月球车-升降茶几","Q26TT10","茶几","胡桃木","φ600*540(800)","","16","25","25","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008416437153793_thumb.png"],["Q26TT1422R050A","福兮-移动茶几","Q26TT14","茶几","橡木-胡桃色","φ500*560","","22","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005567703621633_thumb.png"],["Q26TT1430H050A","福兮-移动茶几","Q26TT14","茶几","胡桃木","φ500*560","","24","0","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005569989517312_thumb.png"],["Q26TT1130H041A","南山-茶几","Q26TT11","茶几","胡桃木","410*780*660","","0","10","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003563778420736_thumb.png"],["Q26TT1130H041A","南山-茶几","Q26TT11","茶几","胡桃木","410*780*660","","0","10","10","2026-12-10","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003563778420736_thumb.png"],["Q26TT1222M080A","小智","Q26TT12","茶几","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008417817079808_thumb.jpg"],["Q26TT1230H080A","小智-茶柜","Q26TT12","茶几","胡桃木","350*800*650","","74","14","14","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005988497170433_thumb.jpg"],["Q26TT1322R045A","观复Revera-茶几","Q26TT13","茶几","橡木-胡桃色","450*750*675","","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279003568396349440_thumb.png"],["Q26TT1330H045A","观复Revera-茶几","Q26TT13","茶几","胡桃木","450*750*675","","13","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005992620171264_thumb.jpg"],["Q26TT1530H055A","圆茶几","Q26TT15","茶几","胡桃木","φ550*565","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326599814319116288_thumb.png"],["Q26TT1530H090A","圆茶几","Q26TT15","茶几","胡桃木","φ900*385","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326599817104134145_thumb.png"],["Q26YG1122M140A","如愿","Q26YG11","衣柜","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016434029604865_thumb.jpg"],["Q26YG1122R140A","如愿-衣柜","Q26YG11","衣柜","橡木-胡桃色","1400*550*2200","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016442321743873_thumb.jpg"],["Q26YG1130H140A","如愿-衣柜","Q26YG11","衣柜","胡桃木","1400*550*2200","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016839518138369_thumb.jpg"],["Q26YG1122R160A","如愿-衣柜","Q26YG11","衣柜","橡木-胡桃色","1600*550*2200","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016091786977281_thumb.jpg"],["Q26YG1130H160A","如愿-衣柜","Q26YG11","衣柜","胡桃木","1600*550*2200","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016446704791552_thumb.jpg"],["Q26YG1130H180A","如愿-衣柜","Q26YG11","衣柜","胡桃木","1800*550*2200","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016450848763905_thumb.jpg"],["Q26YG1122R200A","如愿-衣柜","Q26YG11","衣柜","橡木-胡桃色","2000*550*2200","","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016100108476417_thumb.jpg"],["Q26YG1130H200A","如愿-衣柜","Q26YG11","衣柜","胡桃木","2000*550*2200","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016455051456512_thumb.jpg"],["Q26YG1230H020A","如愿-衣柜","Q26YG12","衣柜","胡桃木","200*550*2200","","8","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016852155576320_thumb.jpg"],["Q26YG1322R140A","莱茵-衣柜","Q26YG13","衣柜","橡木-胡桃色","1400*600*2200","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016115736453121_thumb.png"],["Q26YG1330H140A","莱茵-衣柜","Q26YG13","衣柜","胡桃木","1400*600*2200","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016126129938432_thumb.png"],["Q26YG1322R160A","莱茵-衣柜","Q26YG13","衣柜","橡木-胡桃色","1600*600*2200","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016464153096192_thumb.jpg"],["Q26YG1322R180A","莱茵-衣柜","Q26YG13","衣柜","橡木-胡桃色","1800*600*2200","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016117405786112_thumb.jpg"],["Q26YG1330H180A","莱茵-衣柜","Q26YG13","衣柜","胡桃木","1800*600*2200","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016475968450560_thumb.jpg"],["Q26YG1422R020A","莱茵-衣柜","Q26YG14","衣柜","橡木-胡桃色","200*600*2200","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016860514824192_thumb.jpg"],["Q26YG1430H020A","莱茵-衣柜","Q26YG14","衣柜","胡桃木","200*600*2200","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016864893677569_thumb.jpg"],["Q26YG3122M120A","漫山-衣柜","Q26YG31","衣柜","红橡木-本色","","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016127774105601_thumb.png"],["Q26YG3122R160A","漫山-衣柜","Q26YG31","衣柜","橡木-胡桃色","1600*550*2200","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015820767834113_thumb.png"],["Q26YG3122M180A","漫山-衣柜","Q26YG31","衣柜","红橡木-本色","","","-2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015541989224448_thumb.png"],["Q26YG3130H180A","漫山-衣柜","Q26YG31","衣柜","胡桃木","1800*550*2200","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015827017347073_thumb.png"],["Q26YG3130H200A","漫山-衣柜","Q26YG31","衣柜","胡桃木","2000*550*2200","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015828586016768_thumb.png"],["Q26XG1130H080A","踏福-鞋柜","Q26XG11","鞋柜","胡桃木","800*260*1222","","36","11","11","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016075714404353_thumb.png"],["Q26CZ0122R120A","晴川-餐桌","Q26CZ01","餐桌","橡木-胡桃色","1200*800*750","","0","11","1","2026-12-08","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998113800466432_thumb.png"],["Q26CZ0122R120A","晴川-餐桌","Q26CZ01","餐桌","橡木-胡桃色","1200*800*750","","0","11","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998113800466432_thumb.png"],["Q26CZ0130H120A","晴川-餐桌","Q26CZ01","餐桌","胡桃木","1200*800*750","","1","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998121916444672_thumb.png"],["Q26CZ0130H140A","晴川-餐桌","Q26CZ01","餐桌","胡桃木","1400*800*750","","3","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998123610943489_thumb.png"],["Q26CZ0122R160A","晴川-餐桌","Q26CZ01","餐桌","橡木-胡桃色","1600*850*750","","0","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998118229651456_thumb.png"],["Q26CZ0122R180A","晴川-餐桌","Q26CZ01","餐桌","橡木-胡桃色","1800*900*750","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998120154836993_thumb.png"],["Q26CZ0222R120A","班诺-餐桌","Q26CZ02","餐桌","橡木-胡桃色","1200*800*750","","17","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326594170623029248_thumb.png"],["Q26CZ0230H120A","班诺-餐桌","Q26CZ02","餐桌","胡桃木","1200*800*750","","3","20","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326594178437017600_thumb.png"],["Q26CZ0222R140A","班诺-餐桌","Q26CZ02","餐桌","橡木-胡桃色","1400*800*750","","22","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326594172283973633_thumb.png"],["Q26CZ0230H140A","班诺-餐桌","Q26CZ02","餐桌","胡桃木","1400*800*750","","-1","20","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326594180639027201_thumb.png"],["Q26CZ0222R160A","班诺-餐桌","Q26CZ02","餐桌","橡木-胡桃色","1600*850*750","","15","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326594174423068672_thumb.png"],["Q26CZ0230H160A","班诺-餐桌","Q26CZ02","餐桌","胡桃木","1600*850*750","","12","20","20","2026-12-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326594182417412096_thumb.png"],["Q26CZ0230H180A","班诺-餐桌","Q26CZ02","餐桌","胡桃木","1800*900*750","","6","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326594184187408385_thumb.png"],["Q26CZ0422R110A","追光-餐桌","Q26CZ04","餐桌","橡木-胡桃色","Ø1100*750","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998397511573504_thumb.png"],["Q26CZ0430H120A","追光-餐桌","Q26CZ04","餐桌","胡桃木","Ø1200*750","","13","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970506122293248_thumb.png"],["Q26CZ0430H130A","追光-餐桌","Q26CZ04","餐桌","胡桃木","Ø1300*750","","0","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970508139753473_thumb.png"],["Q26CZ0522R140A","一方-餐桌","Q26CZ05","餐桌","橡木-胡桃色","1400*800*750","","-1","5","5","2027-01-14","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998413059858433_thumb.png"],["Q26CZ0530H140A","一方-餐桌","Q26CZ05","餐桌","胡桃木","1400*800*750","","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998421335220224_thumb.png"],["Q26CZ0522R160A","一方-餐桌","Q26CZ05","餐桌","橡木-胡桃色","1600*850*750","","3","5","5","2027-01-14","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998416998309888_thumb.png"],["Q26CZ0530H180A","一方-餐桌","Q26CZ05","餐桌","胡桃木","1800*900*750","","3","5","5","2027-01-14","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998424514502656_thumb.png"],["Q26CZ0622R140A","阿尔托-餐桌","Q26CZ06","餐桌","橡木-胡桃色","1400*800*750","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998431024062464_thumb.png"],["Q26CZ0630H140A","阿尔托-餐桌","Q26CZ06","餐桌","胡桃木","1400*800*750","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998435721682945_thumb.png"],["Q26CZ0622R160A","阿尔托-餐桌","Q26CZ06","餐桌","橡木-胡桃色","1600*850*750","","19","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998432768892929_thumb.png"],["Q26CZ0630H160A","阿尔托-餐桌","Q26CZ06","餐桌","胡桃木","1600*850*750","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998437420376064_thumb.png"],["Q26CZ0622R180A","阿尔托-餐桌","Q26CZ06","餐桌","橡木-胡桃色","1800*900*750","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998434211733504_thumb.png"],["Q26CZ0722R160A","同舟-餐桌","Q26CZ07","餐桌","橡木-胡桃色","1600*860*750","","2","30","30","2027-01-15","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998448203931648_thumb.png"],["Q26CZ0730H160A","同舟-餐桌","Q26CZ07","餐桌","胡桃木","1600*860*750","","1","11","1","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998799216848897_thumb.png"],["Q26CZ0730H160A","同舟-餐桌","Q26CZ07","餐桌","胡桃木","1600*860*750","","1","11","10","2027-01-15","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998799216848897_thumb.png"],["Q26CZ0722M180A","同舟","Q26CZ07","餐桌","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998442172522497_thumb.png"],["Q26CZ0722R180A","同舟-餐桌","Q26CZ07","餐桌","橡木-胡桃色","1800*860*750","","74","3","3","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998793902665728_thumb.png"],["Q26CZ0730H180A","同舟-餐桌","Q26CZ07","餐桌","胡桃木","1800*860*750","","17","8","8","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998800676466688_thumb.png"],["Q26CZ0722R200A","同舟-餐桌","Q26CZ07","餐桌","橡木-胡桃色","2000*950*750","","1","2","2","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998795794296833_thumb.png"],["Q26CZ0730H200A","同舟-餐桌","Q26CZ07","餐桌","胡桃木","2000*950*750","","11","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998802291273729_thumb.png"],["Q26CZ0722R220A","同舟-餐桌","Q26CZ07","餐桌","橡木-胡桃色","2200*1000*750","","2","10","10","2027-01-15","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998797258108928_thumb.png"],["Q26CZ0730H220A","同舟-餐桌","Q26CZ07","餐桌","胡桃木","2200*1000*750","","0","10","10","2027-01-14","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998803872526336_thumb.png"],["Q26CZ0830H140A","合一-餐桌","Q26CZ08","餐桌","胡桃木","1400*800/855*750","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998808939245569_thumb.png"],["Q26CZ0922R180A","岩语-餐桌","Q26CZ09","餐桌","橡木-胡桃色","（1800-2250)*860*930","","20","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998812806393857_thumb.png"],["Q26CZ0930H180A","岩语-餐桌","Q26CZ09","餐桌","胡桃木","（1800-2250)*860*930","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278998814475726848_thumb.png"],["Q26CZ1222R112A","云涧-茶桌","Q26CZ12","餐桌","橡木-胡桃色","1122*950*680","","1","20","20","2027-01-15","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279004540451467264_thumb.png"],["Q26CZ1230H112A","云涧-茶桌","Q26CZ12","餐桌","胡桃木","1122*950*680","","-2","18","18","2026-11-20","高密创家家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005518026285056_thumb.png"],["Q26CZ1322R160A","流觞-茶桌","Q26CZ13","餐桌","橡木-胡桃色","1600*650*750","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005924383039489_thumb.png"],["Q26CZ1330H160A","流觞-茶桌","Q26CZ13","餐桌","胡桃木","1600*650*750","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005519930499073_thumb.png"],["Q26CZ1330H200A","流觞-茶桌","Q26CZ13","餐桌","胡桃木","2000*650*750","","18","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005523470491649_thumb.png"],["Q26CZ1422M140A","岩镜","Q26CZ14","餐桌","红橡木-本色","","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008214426890240_thumb.jpg"],["Q26CZ1422R140A","岩镜-茶桌","Q26CZ14","餐桌","橡木-胡桃色","1400*700*700","","11","8","8","2026-11-20","青岛艺源木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008232625975297_thumb.jpg"],["Q26CZ1430H140A","岩镜-茶桌","Q26CZ14","餐桌","胡桃木","1400*700*700","","-1","20","20","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008251005415424_thumb.jpg"],["Q26CZ1422R160A","岩镜-茶桌","Q26CZ14","餐桌","橡木-胡桃色","1600*700*700","","4","12","12","2026-11-20","青岛艺源木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008238498000896_thumb.jpg"],["Q26CZ1422R180A","岩镜-茶桌","Q26CZ14","餐桌","橡木-胡桃色","1800*700*700","","0","20","20","2027-01-05","青岛天然居工贸有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008245246636033_thumb.jpg"],["Q26CZ1430H180A","岩镜-茶桌","Q26CZ14","餐桌","胡桃木","1800*700*700","","13","4","4","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008263550578688_thumb.jpg"],["Q26CZ0422R100A","追光-餐桌","Q26CZ04","餐桌","橡木-胡桃色","Ø1000*750","","-1","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970494105612288_thumb.png"],["Q26CZ0430H100A","追光-餐桌","Q26CZ04","餐桌","胡桃木","Ø1000*750","","7","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326970502334836736_thumb.png"],["Q26CZ0422R100B","追光-餐桌","Q26CZ04","餐桌","橡木-胡桃色","Ø1000*750","","-1","0","0","","","",""],["Q26CZ0422R110C","追光-餐桌","Q26CZ04","餐桌","橡木-胡桃色","Ø1100*750","","0","10","10","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326592142098239488_thumb.png"],["D26CZ1530H160A","长安-餐桌","D26CZ15","餐桌","胡桃木","1600*860*750","","1","0","0","","","",""],["D26CZ1522R180A","长安-餐桌","D26CZ15","餐桌","橡木-胡桃色","1800*860*750","","20","0","0","","","",""],["D26CZ0430H120A","星河-餐桌","D26CZ04","餐桌","胡桃木","Ø1200*750","","30","0","0","","","",""],["D26CZ0430H130A","星河-餐桌","D26CZ04","餐桌","胡桃木","Ø1300*750","","5","0","0","","","",""],["D26CZ0130H120A","花瓣-餐桌","D26CZ01","餐桌","胡桃木","Ø1200*730","","29","0","0","","","",""],["D26CZ0130H130A","花瓣-餐桌","D26CZ01","餐桌","胡桃木","Ø1300*730","","1","0","0","","","",""],["D26CZ0122R140A","花瓣-餐桌","D26CZ01","餐桌","橡木-胡桃色","Ø1400*730","","1","0","0","","","",""],["D26CZ0130H140A","花瓣-餐桌","D26CZ01","餐桌","胡桃木","Ø1400*730","","1","0","0","","","",""],["Q26CZ0522R120A","一方-餐桌","Q26CZ05","餐桌","橡木-胡桃色","1200*800*750","","-1","0","0","","","",""],["Q26CZ0530H120A","一方-餐桌","Q26CZ05","餐桌","胡桃木","1200*800*750","","0","5","5","2027-01-14","曲美家居集团股份有限公司北京第一分公司","库存式业务采购",""],["Q26CZ1522R160A","长乐-餐桌","Q26CZ15","餐桌","橡木-胡桃色","1600*850*750","","3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326593940246695937_thumb.png"],["Q26CZ1530H160A","长乐-餐桌","Q26CZ15","餐桌","胡桃木","1600*850*750","","-3","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326593952053661697_thumb.png"],["Q26CZ1530H180A","长乐-餐桌","Q26CZ15","餐桌","胡桃木","1800*900*750","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326593954868039680_thumb.png"],["Q26CY0122R046A","温岚-餐椅","Q26CY01","餐椅","橡木-胡桃色","465*555*820","16-WJ-28\n（真皮）","-3","150","150","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729357836726273_thumb.png"],["Q26CY0130H046A","温岚-餐椅","Q26CY01","餐椅","胡桃木","465*555*820","16-WJ-28\n（真皮）","84","50","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729361880035329_thumb.png"],["Q26CY0130H046A","温岚-餐椅","Q26CY01","餐椅","胡桃木","465*555*820","16-WJ-28\n（真皮）","84","50","50","2026-12-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729361880035329_thumb.png"],["Q26CY0122R046B","温岚-餐椅","Q26CY01","餐椅","橡木-胡桃色","465*555*820","16-XN-04\n（真皮）","18","50","50","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729359782883328_thumb.png"],["Q26CY0130H046B","温岚-餐椅","Q26CY01","餐椅","胡桃木","465*555*820","16-XN-04\n（真皮）","27","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729363931049984_thumb.png"],["Q26CY0222M047A","Slow","Q26CY02","餐椅","红橡木-本色","","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729839623839744_thumb.png"],["Q26CY0222R047B","Slow-餐椅","Q26CY02","餐椅","橡木-胡桃色","470*510*800","16-GZF-121\n（生态皮）","98","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729848201191425_thumb.png"],["Q26CY0230H047B","Slow-餐椅","Q26CY02","餐椅","胡桃木","470*510*800","16-GZF-121\n（生态皮）","86","5","5","2026-11-20","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278729852882034689_thumb.jpg"],["Q26CY0422R047B","团扇-餐椅","Q26CY04","餐椅","橡木-胡桃色","470*510*800","16-GZF-121\n（生态皮）","29","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730430290894849_thumb.png"],["Q26CY0430H047B","团扇-餐椅","Q26CY04","餐椅","胡桃木","470*510*800","16-GZF-121\n（生态皮）","28","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730435273728001_thumb.png"],["Q26CY0522R048A","双沐-餐椅","Q26CY05","餐椅","橡木-胡桃色","485*540*790","16-GZF-121\n（生态皮）","68","0","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1307035335477485569_thumb.jpg"],["Q26CY0530H048A","双沐-餐椅","Q26CY05","餐椅","胡桃木","485*540*790","16-GZF-121\n（生态皮）","30","0","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1307035343564103681_thumb.jpg"],["Q26CY0522R048B","双沐-餐椅","Q26CY05","餐椅","橡木-胡桃色","485*540*790","16-GZF-2A\n（生态皮）","22","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1307035341605363712_thumb.png"],["Q26CY0622R047A","拾木-餐椅","Q26CY06","餐椅","橡木-胡桃色","470*530*820","16-WJ-28\n（真皮）","20","100","100","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1307340394530660353_thumb.jpg"],["Q26CY0630H047A","拾木-餐椅","Q26CY06","餐椅","胡桃木","470*530*820","16-WJ-28\n（真皮）","24","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730645286727681_thumb.jpg"],["Q26CY0622R047B","拾木-餐椅","Q26CY06","餐椅","橡木-胡桃色","470*530*820","16-XN-08\n（真皮）","36","0","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1307340403577774080_thumb.jpg"],["Q26CY0630H047B","拾木-餐椅","Q26CY06","餐椅","胡桃木","470*530*820","16-XN-08\n（真皮）","7","100","100","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730649925627904_thumb.jpg"],["Q26CY0722R057A","八财-餐椅","Q26CY07","餐椅","橡木-胡桃色","570*500*766","16-WJ-28\n（真皮）","30","20","20","2027-01-14","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730767294836736_thumb.png"],["Q26CY0730H057A","八财-餐椅","Q26CY07","餐椅","胡桃木","570*500*766","16-WJ-28\n（真皮）","17","50","50","2027-01-21","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730777570881536_thumb.png"],["Q26CY0722R057B","八财-餐椅","Q26CY07","餐椅","橡木-胡桃色","570*500*766","16-XN-08\n（真皮）","11","30","30","2027-01-14","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730770016940033_thumb.jpg"],["Q26CY0730H057B","八财-餐椅","Q26CY07","餐椅","胡桃木","570*500*766","16-XN-08\n（真皮）","28","50","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730780041326593_thumb.png"],["Q26CY0730H057B","八财-餐椅","Q26CY07","餐椅","胡桃木","570*500*766","16-XN-08\n（真皮）","28","50","50","2027-01-19","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730780041326593_thumb.png"],["Q26CY0922R057A","晚舟-餐椅","Q26CY09","餐椅","橡木-胡桃色","570*585*800","16-WJ-28\n（真皮）","0","117","17","2026-11-20","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731019829682176_thumb.jpg"],["Q26CY0922R057A","晚舟-餐椅","Q26CY09","餐椅","橡木-胡桃色","570*585*800","16-WJ-28\n（真皮）","0","117","100","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731019829682176_thumb.jpg"],["Q26CY0930H057A","晚舟-餐椅","Q26CY09","餐椅","胡桃木","570*585*800","16-WJ-28\n（真皮）","23","24","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731027681419264_thumb.jpg"],["Q26CY0930H057A","晚舟-餐椅","Q26CY09","餐椅","胡桃木","570*585*800","16-WJ-28\n（真皮）","23","24","24","2026-12-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731027681419264_thumb.jpg"],["Q26CY0922R057B","晚舟-餐椅","Q26CY09","餐椅","橡木-胡桃色","570*585*800","16-XN-08\n（真皮）","78","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731025907228673_thumb.png"],["Q26CY0930H057B","晚舟-餐椅","Q26CY09","餐椅","胡桃木","570*585*800","16-XN-08\n（真皮）","42","17","17","2026-11-20","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731032186101761_thumb.png"],["Q26CY1022R060A","随时-餐椅","Q26CY10","餐椅","橡木-胡桃色","606*539*830","16-WJ-28\n（真皮）","39","0","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731131771465729_thumb.png"],["Q26CY1030H060A","随时-餐椅","Q26CY10","餐椅","胡桃木","606*539*830","16-WJ-28\n（真皮）","28","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731137844817921_thumb.png"],["Q26CY1030H060B","随时-餐椅","Q26CY10","餐椅","胡桃木","606*539*830","16-XN-08\n（真皮）","29","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278731140889882624_thumb.png"],["Q26CY0330H047A","晚禾-餐椅","Q26CY03","餐椅","胡桃木","470*575*810","16-WJ-28\n（真皮）","170","11","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730013020561409_thumb.png"],["Q26CY0330H047A","晚禾-餐椅","Q26CY03","餐椅","胡桃木","470*575*810","16-WJ-28\n（真皮）","170","11","11","2026-12-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730013020561409_thumb.png"],["Q26CY0322M047B","晚禾","Q26CY03","餐椅","红橡木-本色","","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730007106592768_thumb.png"],["Q26CY0322R047B","晚禾-餐椅","Q26CY03","餐椅","橡木-胡桃色","470*575*810","16-XN-08\n（真皮）","13","50","50","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730010940186624_thumb.png"],["Q26CY0330H047B","晚禾-餐椅","Q26CY03","餐椅","胡桃木","470*575*810","16-XN-08\n（真皮）","2","30","30","2027-01-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1278730014849277952_thumb.png"],["Q26CY1130H140B","阿甘-茶凳","Q26CY11","餐椅","胡桃木","1400*350*450","16-WJ-28\n（真皮）","36","0","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279008209569886209_thumb.jpg"],["Q26CY1322R061A","茶椅-茶椅","Q26CY13","餐椅","橡木-胡桃色","618*609*800","16-WJ-28\n（真皮）","2","50","50","2027-01-24","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005899217215489_thumb.png"],["Q26CY1330H061A","茶椅-茶椅","Q26CY13","餐椅","胡桃木","618*609*800","16-WJ-28\n（真皮）","24","20","20","2027-01-24","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005903205998593_thumb.png"],["Q26CY1322R061B","茶椅-茶椅","Q26CY13","餐椅","橡木-胡桃色","618*609*800","16-XN-08\n（真皮）","5","30","30","2027-01-24","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005901100457984_thumb.png"],["Q26CY1330H061B","茶椅-茶椅","Q26CY13","餐椅","胡桃木","618*609*800","16-XN-08\n（真皮）","12","50","0","","","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005905118601216_thumb.png"],["Q26CY1330H061B","茶椅-茶椅","Q26CY13","餐椅","胡桃木","618*609*800","16-XN-08\n（真皮）","12","50","50","2027-01-24","曲美家居集团股份有限公司北京第一分公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279005905118601216_thumb.png"],["Q26CY1130H026A","小凳子","Q26CY11","餐椅","胡桃木","","","397","0","0","","","",""],["Q26CY0122R046C","温岚-餐椅","Q26CY01","餐椅","橡木-胡桃色","465*555*820","","23","30","30","2027-01-10","青岛新维智能家居有限公司","库存式业务采购",""],["Q26CY0222R047C","Slow-餐椅","Q26CY02","餐椅","橡木-胡桃色","470*510*800","","30","50","50","2026-12-10","青岛新维智能家居有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1326591646981623809_thumb.png"],["Q26CY0422R047C","团扇-餐椅","Q26CY04","餐椅","橡木-胡桃色","470*510*800","","24","0","0","","","",""],["D26CY0130H046A","Chill松弛-餐椅","D26CY01","餐椅","胡桃木","465*561*820","","120","0","0","","","",""],["D26CY0222R047A","Solace索乐斯-餐椅","D26CY02","餐椅","橡木-胡桃色","470*520*795","","74","0","0","","","",""],["D26CY0230H047A","Solace索乐斯-餐椅","D26CY02","餐椅","胡桃木","470*520*795","","19","0","0","","","",""],["D26CY0322R048A","花瓣-餐椅","D26CY03","餐椅","橡木-胡桃色","488*570*850","","4","0","0","","","",""],["D26CY0330H048A","花瓣-餐椅","D26CY03","餐椅","胡桃木","488*570*850","","72","0","0","","","",""],["Q26CY1522R051A","马洛-餐椅","Q26CY15","餐椅","橡木-胡桃色","515*560*815","16-JY12-13","0","30","30","2027-01-05","曲美家居集团股份有限公司-西区","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319235583666888705_thumb.png"],["Q26CY1530H051A","马洛-餐椅","Q26CY15","餐椅","胡桃木","515*560*815","16-JY12-13","15","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319235593498337281_thumb.png"],["Q26CY1530H051B","马洛-餐椅","Q26CY15","餐椅","胡桃木","515*560*815","16-JY12-11","16","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319235596132360192_thumb.png"],["Q26CY1622R057A","马洛-餐椅","Q26CY16","餐椅","橡木-胡桃色","570*560*815","16-JY12-13","30","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319233494496649217_thumb.png"],["Q26CY1630H057A","马洛-餐椅","Q26CY16","餐椅","胡桃木","570*560*815","16-JY12-13","15","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319233500377063425_thumb.png"],["Q26CY1622R057B","马洛-餐椅","Q26CY16","餐椅","橡木-胡桃色","570*560*815","16-JY12-11","25","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319233497516548096_thumb.png"],["Q26CY1630H057B","马洛-餐椅","Q26CY16","餐椅","胡桃木","570*560*815","16-JY12-11","-2","30","30","2027-01-05","曲美家居集团股份有限公司-西区","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1319233503195635712_thumb.png"],["Q26BG1130H160A","怡然-边柜","Q26BG11","餐边柜","胡桃木","1600*380*876","","8","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014634220204033_thumb.png"],["Q26BG1122R180A","怡然-边柜","Q26BG11","餐边柜","橡木-胡桃色","1800*380*876","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014629333839873_thumb.png"],["Q26BG1130H180A","怡然-边柜","Q26BG11","餐边柜","胡桃木","1800*380*876","","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014637189771264_thumb.png"],["Q26BG1230H120A","蜜糖-边柜","Q26BG12","餐边柜","胡桃木","1200*380*1250","","29","6","6","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016362852265985_thumb.png"],["Q26BG1322R140A","餐边柜-餐边柜","Q26BG13","餐边柜","橡木-胡桃色","1400*380*1250","","5","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015457729851393_thumb.png"],["Q26BG1330H140A","餐边柜-餐边柜","Q26BG13","餐边柜","胡桃木","1400*380*1250","","11","4","4","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016686237298688_thumb.png"],["Q26BG1630H180A","魔方-餐边柜","Q26BG16","餐边柜","胡桃木","1800*450*2000","","49","2","2","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279736165602848769_thumb.png"],["Q26BG1722R200A","焦糖-餐边柜","Q26BG17","餐边柜","橡木-胡桃色","2000*450*2000","","19","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015462272282625_thumb.png"],["Q26BG1730H200A","焦糖-餐边柜","Q26BG17","餐边柜","胡桃木","2000*450*2000","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016371337342977_thumb.jpg"],["Q26BG2122R140A","小筑-边柜","Q26BG21","餐边柜","橡木-胡桃色","1400*350*949","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014656852668416_thumb.png"],["Q26BG2130H140A","小筑-边柜","Q26BG21","餐边柜","胡桃木","1400*350*949","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014661562871808_thumb.png"],["Q26BG2122R160A","小筑-边柜","Q26BG21","餐边柜","橡木-胡桃色","1600*350*949","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014658954014721_thumb.png"],["Q26BG2130H160A","小筑-边柜","Q26BG21","餐边柜","胡桃木","1600*350*949","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014663773270017_thumb.png"],["Q26BG2222R080B","六木集-边柜","Q26BG22","餐边柜","橡木-胡桃色","800*350*895","","70","5","5","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014667799801857_thumb.png"],["Q26BG2330H080B","六木集-边柜","Q26BG23","餐边柜","胡桃木","800*350*895","","31","4","4","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014671998300161_thumb.png"],["Q26BG2430H080B","六木集-边柜","Q26BG24","餐边柜","胡桃木","800*350*895","","17","1","0","2026-11-10","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015472636407808_thumb.png"],["Q26BG2430H080B","六木集-边柜","Q26BG24","餐边柜","胡桃木","800*350*895","","17","1","1","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015472636407808_thumb.png"],["Q26BG2530H080B","六木集-餐边柜","Q26BG25","餐边柜","胡桃木","800*350*895","","16","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014674418413568_thumb.png"],["Q26BG2622R080B","六木集-餐边柜","Q26BG26","餐边柜","橡木-胡桃色","800*350*895","","14","5","5","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014678709186560_thumb.png"],["Q26BG2722R080B","六木集-餐边柜","Q26BG27","餐边柜","橡木-胡桃色","800*350*895","","15","2","2","2026-11-20","青岛华谊优品智能家具有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014683004153856_thumb.png"],["Q26BG2730H080B","六木集-餐边柜","Q26BG27","餐边柜","胡桃木","800*350*895","","1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015480421036032_thumb.png"],["Q26BG2822R080B","六木集-餐边柜底座","Q26BG28","餐边柜","橡木-胡桃色","800*330*45","","108","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016378874507265_thumb.png"],["Q26BG2830H080B","六木集-餐边柜底座","Q26BG28","餐边柜","胡桃木","800*330*45","","65","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279016380472537088_thumb.png"],["Q26XG2122R080A","登科-鞋柜","Q26XG21","餐边柜","橡木-胡桃色","800*260*1200","","7","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014713282834433_thumb.png"],["Q26XG2130H080A","登科-鞋柜","Q26XG21","餐边柜","胡桃木","800*260*1200","","9","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279014715925245952_thumb.png"],["Q26YD2122R150A","屉柜-屉柜","Q26YD21","餐边柜","橡木-胡桃色","1500*380*750","","4","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015538403094528_thumb.png"],["Q26BG3130H140A","餐边柜-餐边柜","Q26BG31","餐边柜","胡桃木","1400*380*900","","2","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015482983755777_thumb.png"],["Q26BG3322R090A","朝夕-餐边柜","Q26BG33","餐边柜","橡木-胡桃色","900*380*1200","","26","8","8","2026-11-20","青岛禾嘉盛木业有限公司","库存式业务采购","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1279015486691520513_thumb.png"],["F26BG0222R090A","流金-餐边柜","F26BG02","餐边柜","橡木-胡桃色","900*380*1280","","-1","0","0","","","","https://qm-prod.obs.cn-north-4.myhuaweicloud.com/pic/goods/1329017842713423873_thumb.png"],["F26BG0322R162A","可颂-餐边柜","F26BG03","餐边柜","橡木-胡桃色","1618*380*917","","1","0","0","","","",""]]}</script>
+<script>
+(function(){
+  "use strict";
+
+  var RAW = {meta:{buildId:"local",updatedAt:""},rows:[]};
+  try{
+    RAW = JSON.parse(document.getElementById("app-data").textContent) || RAW;
+  }catch(e){}
+  var FILE_BUILD = (RAW.meta && RAW.meta.buildId) || "local";
+  var STORE_KEY = "hm_inventory_" + FILE_BUILD;
+  var PAGE_SIZE = 36;
+
+  var S = {
+    rows: RAW.rows || [],
+    updatedAt: (RAW.meta && RAW.meta.updatedAt) || "",
+    source: "builtin",
+    items: [],
+    q: "",
+    tab: "all",
+    cat: "",
+    sort: "default",
+    limit: PAGE_SIZE
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var listEl = $("list"), resultEl = $("result"), statsEl = $("stats"),
+      tabsEl = $("tabs"), catsEl = $("cats"), moreArea = $("moreArea"),
+      stampEl = $("stamp"), stateLine = $("stateLine");
+
+  /* ---------- 工具 ---------- */
+  function num(v){
+    if(v === null || v === undefined) return 0;
+    var s = String(v).replace(/[,，\s]/g,"");
+    var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
+  function norm(s){
+    return String(s === null || s === undefined ? "" : s)
+      .toLowerCase()
+      .replace(/[★☆\*＊\s\u00a0]/g,"")
+      .replace(/[（]/g,"(").replace(/[）]/g,")");
+  }
+  function esc(s){
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function fmtDate(d){
+    var p = function(n){ return n < 10 ? "0" + n : "" + n; };
+    return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+  }
+  function today0(){
+    var d = new Date(); d.setHours(0,0,0,0); return d;
+  }
+  function etaDays(eta){
+    if(!eta) return null;
+    var m = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(String(eta).trim());
+    if(!m) return null;
+    var d = new Date(+m[1], +m[2]-1, +m[3]);
+    return Math.round((d - today0()) / 86400000);
+  }
+  function etaLabel(eta){
+    if(!eta) return {txt:"到货时间待定", cls:"tbd", days:null};
+    var d = etaDays(eta);
+    if(d === null) return {txt:String(eta), cls:"tbd", days:null};
+    if(d > 0)  return {txt:"还有 " + d + " 天", cls:"", days:d};
+    if(d === 0) return {txt:"今天到货", cls:"today", days:0};
+    return {txt:"已逾期 " + (-d) + " 天", cls:"late", days:d};
+  }
+  function shortDate(eta){
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(eta||"").trim());
+    if(!m) return eta ? String(eta) : "待定";
+    return m[2] + "-" + m[3];
+  }
+
+  /* ---------- 聚合：同一编码多行 = 多个在途批次 ---------- */
+  function buildItems(rows){
+    var map = {}, order = [];
+    for(var i = 0; i < rows.length; i++){
+      var r = rows[i];
+      if(!r || !r[0]) continue;
+      var code = String(r[0]).trim();
+      if(!code) continue;
+      var it = map[code];
+      if(!it){
+        it = map[code] = {
+          code: code,
+          name: String(r[1] || "").trim(),
+          spu: String(r[2] || "").trim(),
+          cat: String(r[3] || "").trim(),
+          color: String(r[4] || "").trim(),
+          spec: String(r[5] || "").trim(),
+          fab: String(r[6] || "").trim(),
+          stock: num(r[7]),
+          transit: num(r[8]),
+          batches: [],
+          sup: String(r[11] || "").trim(),
+          pt: String(r[12] || "").trim(),
+          img: String(r[13] || "").trim(),
+          idx: i
+        };
+        order.push(code);
+      }
+      var q = num(r[9]);
+      var eta = String(r[10] || "").trim();
+      if(q > 0 || eta) it.batches.push({qty:q, eta:eta});
+      var t = num(r[8]);
+      if(t > it.transit) it.transit = t;
+      if(!it.img && r[13]) it.img = String(r[13]).trim();
+      if(!it.sup && r[11]) it.sup = String(r[11]).trim();
+      if(!it.spec && r[5]) it.spec = String(r[5]).trim();
+      if(!it.color && r[4]) it.color = String(r[4]).trim();
+    }
+    var items = [];
+    for(var k = 0; k < order.length; k++){
+      var x = map[order[k]];
+      x.batches.sort(function(a,b){
+        var A = a.eta || "9999-99-99", B = b.eta || "9999-99-99";
+        return A < B ? -1 : (A > B ? 1 : 0);
+      });
+      var earliest = "";
+      for(var b = 0; b < x.batches.length; b++){
+        if(x.batches[b].eta){ earliest = x.batches[b].eta; break; }
+      }
+      x.earliest = earliest;
+      x.etaD = etaDays(earliest);
+      x.search = norm([x.code, x.name, x.spu, x.cat, x.color, x.spec, x.fab, x.sup, x.pt].join(" "));
+      x.status = (x.stock > 0 && x.transit > 0) ? "ok"
+                : (x.stock > 0) ? "ok"
+                : (x.transit > 0) ? "mid" : "no";
+      items.push(x);
+    }
+    return items;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderHead(){
+    var total = S.items.length, ok = 0, out = 0, tr = 0;
+    for(var i = 0; i < S.items.length; i++){
+      var x = S.items[i];
+      if(x.stock > 0) ok++; else out++;
+      if(x.transit > 0) tr++;
+    }
+    statsEl.innerHTML =
+      '<div class="stat"><b class="num">' + total + '</b><i>在售商品</i></div>' +
+      '<div class="stat"><b class="num j">' + ok + '</b><i>有现货</i></div>' +
+      '<div class="stat"><b class="num r">' + out + '</b><i>零库存</i></div>' +
+      '<div class="stat"><b class="num a">' + tr + '</b><i>有在途</i></div>';
+
+    stampEl.innerHTML = "<em>" + (S.updatedAt ? esc(S.updatedAt) : "未标注") + "</em>数据更新时间";
+
+    var tabs = [
+      {k:"all", t:"全部", n:total},
+      {k:"stock", t:"有现货", n:ok},
+      {k:"zero", t:"零库存", n:out},
+      {k:"transit", t:"有在途", n:tr}
+    ];
+    var th = "";
+    for(var j = 0; j < tabs.length; j++){
+      var tb = tabs[j];
+      th += '<button type="button" class="tab' + (S.tab === tb.k ? " on" : "") + '" data-tab="' + tb.k + '">' +
+            tb.t + '<u>' + tb.n + '</u></button>';
+    }
+    tabsEl.innerHTML = th;
+
+    var cnt = {}, cats = [];
+    for(var m = 0; m < S.items.length; m++){
+      var c = S.items[m].cat || "未分类";
+      if(!cnt[c]){ cnt[c] = 0; cats.push(c); }
+      cnt[c]++;
+    }
+    cats.sort(function(a,b){ return cnt[b] - cnt[a]; });
+    var ch = '<button type="button" class="chip' + (S.cat === "" ? " on" : "") + '" data-cat="">全部类别</button>';
+    for(var n2 = 0; n2 < cats.length; n2++){
+      var cc = cats[n2];
+      ch += '<button type="button" class="chip' + (S.cat === cc ? " on" : "") + '" data-cat="' + esc(cc) + '">' +
+            esc(cc) + " " + cnt[cc] + '</button>';
+    }
+    catsEl.innerHTML = ch;
+
+    var srcText = S.source === "remote" ? "线上数据文件 data.json"
+                : S.source === "local"  ? "本机已修改（还没上传）"
+                : "本页内置数据";
+    stateLine.innerHTML = "共 <b>" + total + " 款</b>　数据时间 <b>" + esc(S.updatedAt || "未标注") + "</b>" +
+      "<br>数据来源：" + srcText + "　·　来源行数 " + S.rows.length + " 行（同一编码的多行按在途批次合并）";
+  }
+
+  function filtered(){
+    var toks = S.q.trim() ? S.q.trim().toLowerCase().split(/\s+/).map(norm).filter(Boolean) : [];
+    var arr = [];
+    for(var i = 0; i < S.items.length; i++){
+      var x = S.items[i];
+      if(S.tab === "stock" && !(x.stock > 0)) continue;
+      if(S.tab === "zero" && x.stock > 0) continue;
+      if(S.tab === "transit" && !(x.transit > 0)) continue;
+      if(S.cat && (x.cat || "未分类") !== S.cat) continue;
+      if(toks.length){
+        var hit = true;
+        for(var t = 0; t < toks.length; t++){
+          if(x.search.indexOf(toks[t]) === -1){ hit = false; break; }
+        }
+        if(!hit) continue;
+      }
+      arr.push(x);
+    }
+    if(S.sort === "stockDesc") arr.sort(function(a,b){ return b.stock - a.stock; });
+    else if(S.sort === "stockAsc") arr.sort(function(a,b){ return a.stock - b.stock; });
+    else if(S.sort === "etaAsc"){
+      arr.sort(function(a,b){
+        if(a.transit > 0 && b.transit > 0){
+          var A = a.etaD === null ? 1e9 : a.etaD, B = b.etaD === null ? 1e9 : b.etaD;
+          if(A !== B) return A - B;
+        }
+        return (b.transit - a.transit) || (a.idx - b.idx);
+      });
+    }
+    return arr;
+  }
+
+  function cardHtml(x){
+    var badge = x.stock > 0 && x.transit > 0 ? '<span class="badge ok">现货 + 在途</span>'
+      : x.stock > 0 ? '<span class="badge ok">现货在库</span>'
+      : x.transit > 0 ? '<span class="badge mid">在途待入</span>'
+      : x.stock < 0 ? '<span class="badge no">缺货 · 欠货</span>'
+      : '<span class="badge no">缺货</span>';
+
+    var posStock = Math.max(0, x.stock);
+    var total = posStock + Math.max(0, x.transit);
+    var inPct = total > 0 ? (posStock / total * 100) : 0;
+    var trPct = total > 0 ? (Math.max(0, x.transit) / total * 100) : 0;
+
+    var bar = total > 0
+      ? '<div class="bar">' +
+          (inPct > 0 ? '<div class="seg in" style="width:' + inPct.toFixed(2) + '%"></div>' : '') +
+          (trPct > 0 ? '<div class="seg tr" style="width:' + trPct.toFixed(2) + '%"></div>' : '') +
+        '</div>'
+      : '<div class="bar empty"></div>';
+
+    var tags = [];
+    if(x.cat) tags.push(x.cat);
+    if(x.color) tags.push(x.color);
+    if(x.spec) tags.push(x.spec);
+    if(x.fab) tags.push(x.fab);
+    var tagHtml = tags.length ? '<div class="tags">' + tags.map(function(t){ return "<span>" + esc(t) + "</span>"; }).join("") + "</div>" : "";
+
+    var etaHtml = "";
+    if(x.transit > 0){
+      var e = etaLabel(x.earliest);
+      etaHtml =
+        '<div class="etaRow">' +
+          '<span class="lbl">最早到货 ' + esc(shortDate(x.earliest)) + '</span>' +
+          '<span class="pill ' + e.cls + '">' + esc(e.txt) + '</span>' +
+          '<span class="lbl">' + (x.batches.length ? x.batches.length + ' 个在途批次' : '批次待排期') + '</span>' +
+        '</div>';
+      if(x.batches.length){
+        var li = "";
+        for(var i = 0; i < x.batches.length; i++){
+          var b = x.batches[i];
+          var eb = etaLabel(b.eta);
+          li += '<li><span><time>' + esc(b.eta || "时间待定") + '</time>　' + b.qty + ' 件</span>' +
+                '<span class="pill ' + eb.cls + '" style="background:none;padding:0">' + esc(eb.txt) + '</span></li>';
+        }
+        etaHtml += '<details class="batch"><summary>查看在途批次</summary><ul class="blist">' + li + '</ul></details>';
+      }
+    } else {
+      etaHtml = '<div class="etaRow"><span class="lbl">暂无在途记录</span></div>';
+    }
+
+    var thumb = x.img
+      ? '<img src="' + esc(x.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.parentNode.innerHTML=\'<span class=ph>' + esc((x.name || "木").slice(0,1)) + '</span>\'">'
+      : '<span class="ph">' + esc((x.name || "木").slice(0,1)) + '</span>';
+
+    return '<article class="card">' +
+      '<div class="thumb">' + thumb + '</div>' +
+      '<div class="body">' +
+        badge +
+        '<h3 class="name">' + esc(x.name || "未命名商品") + '</h3>' +
+        '<div class="code mono">' + esc(x.code) + (x.spu ? "　" + esc(x.spu) : "") + '</div>' +
+        tagHtml +
+        '<div class="gauge">' + bar +
+          '<div class="qty">' +
+            '<span class="k">现货 <b class="num ' + (x.stock > 0 ? "j" : (x.stock < 0 ? "r" : "zero")) + '">' + x.stock + '</b> 件</span>' +
+            '<span class="k">在途 <b class="num ' + (x.transit > 0 ? "a" : "zero") + '">' + x.transit + '</b> 件</span>' +
+          '</div>' +
+        '</div>' +
+        etaHtml +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderList(){
+    var arr = filtered();
+    resultEl.innerHTML = "共 <b>" + arr.length + "</b> 款" + (S.q ? "　关键词「" + esc(S.q) + "」" : "");
+
+    if(!arr.length){
+      var tips = "换个说法试试：只输入名称里的两个字（如「沙发」），或输入编码的一段（如 Q26SZ）。<br>编码里的 ★ ☆ 符号可以不打。";
+      if(S.q && /[★☆]/.test(S.q)) tips = "编码里的 ★ ☆ 不用输入，直接打字母数字即可。";
+      if(S.tab !== "all" || S.cat){
+        tips += "<br>当前已按「" + (S.cat || "全部类别") + "」+ 状态筛选，可先切回「全部」。";
+      }
+      listEl.innerHTML = '<div class="empty"><strong>没有查到这款商品</strong><p>' + tips + '</p></div>';
+      moreArea.innerHTML = "";
+      return;
+    }
+
+    var slice = arr.slice(0, S.limit);
+    var html = "";
+    for(var i = 0; i < slice.length; i++) html += cardHtml(slice[i]);
+    listEl.innerHTML = html;
+
+    if(arr.length > S.limit){
+      moreArea.innerHTML = '<div class="moreWrap"><button class="moreBtn" type="button" id="moreBtn">再显示 ' +
+        Math.min(PAGE_SIZE, arr.length - S.limit) + ' 款（剩 ' + (arr.length - S.limit) + '）</button></div>';
+      $("moreBtn").addEventListener("click", function(){
+        S.limit += PAGE_SIZE; renderList();
+      });
+    } else {
+      moreArea.innerHTML = '<div class="end">— 共 ' + arr.length + ' 款，已全部显示 —</div>';
+    }
+  }
+
+  function renderAll(){
+    renderHead();
+    renderList();
+  }
+
+  /* ---------- 交互 ---------- */
+  var qEl = $("q"), clearBtn = $("clearBtn"), timer = null;
+  qEl.addEventListener("input", function(){
+    clearBtn.classList.toggle("show", !!qEl.value);
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(function(){
+      S.q = qEl.value;
+      S.limit = PAGE_SIZE;
+      renderList();
+    }, 120);
+  });
+  clearBtn.addEventListener("click", function(){
+    qEl.value = ""; clearBtn.classList.remove("show");
+    S.q = ""; S.limit = PAGE_SIZE; renderList(); qEl.focus();
+  });
+  tabsEl.addEventListener("click", function(e){
+    var b = e.target.closest("[data-tab]"); if(!b) return;
+    S.tab = b.getAttribute("data-tab"); S.limit = PAGE_SIZE; renderHead(); renderList();
+  });
+  catsEl.addEventListener("click", function(e){
+    var b = e.target.closest("[data-cat]"); if(!b) return;
+    S.cat = b.getAttribute("data-cat"); S.limit = PAGE_SIZE; renderHead(); renderList();
+  });
+  $("sort").addEventListener("change", function(){
+    S.sort = this.value; S.limit = PAGE_SIZE; renderList();
+  });
+
+  /* ---------- 更新面板 ---------- */
+  var sheet = $("sheet"), mask = $("mask");
+  function openSheet(){
+    sheet.classList.add("on"); mask.classList.add("on");
+    sheet.setAttribute("aria-hidden","false"); document.body.classList.add("locked");
+  }
+  function closeSheet(){
+    sheet.classList.remove("on"); mask.classList.remove("on");
+    sheet.setAttribute("aria-hidden","true"); document.body.classList.remove("locked");
+  }
+  $("fabUpdate").addEventListener("click", openSheet);
+  $("fabSearch").addEventListener("click", function(){
+    window.scrollTo(0, 0);
+    try{ qEl.focus({preventScroll:true}); }catch(e){ qEl.focus(); }
+    var sb = document.querySelector(".searchbar");
+    if(sb){
+      sb.classList.remove("flash");
+      void sb.offsetWidth;
+      sb.classList.add("flash");
+      setTimeout(function(){ sb.classList.remove("flash"); }, 1800);
+    }
+  });
+  $("closeSheet").addEventListener("click", closeSheet);
+  mask.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSheet(); });
+
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+  }
+
+  /* ---------- 解析粘贴的表格 ---------- */
+  var COL_KEYS = [
+    {k:"code", names:["商品编码","编码","货号","sku编码","商品编号"]},
+    {k:"name", names:["商品名称","名称","品名","商品"]},
+    {k:"spu",  names:["spu","款号"]},
+    {k:"cat",  names:["类别","品类","分类","类目"]},
+    {k:"color",names:["颜色","色号"]},
+    {k:"spec", names:["规格","尺寸","型号"]},
+    {k:"fab",  names:["面料","材质"]},
+    {k:"stock",names:["库存数","库存","可用库存","库存数量"]},
+    {k:"total",names:["在途总数","在途数","在途数量","在途"]},
+    {k:"bqty", names:["在途明细数","在途明细","批次数量","明细数"]},
+    {k:"eta",  names:["预计入库时间","预计到货时间","预计入库","到货时间","入库时间","预计到货"]},
+    {k:"sup",  names:["供应商名称","供应商"]},
+    {k:"pt",   names:["采购类型","采购方式"]},
+    {k:"img",  names:["图片","主图","图片链接"]}
+  ];
+
+  function splitLine(line){
+    if(line.indexOf("\t") > -1) return line.split("\t");
+    var out = [], cur = "", quo = false;
+    for(var i = 0; i < line.length; i++){
+      var ch = line.charAt(i);
+      if(ch === '"'){
+        if(quo && line.charAt(i+1) === '"'){ cur += '"'; i++; }
+        else quo = !quo;
+      } else if(ch === "," && !quo){ out.push(cur); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function parseTable(text){
+    var lines = String(text).replace(/\r\n?/g,"\n").split("\n").filter(function(l){ return l.trim() !== ""; });
+    if(lines.length < 2) throw new Error("内容太少：至少需要一行表头和一行数据。");
+    var head = splitLine(lines[0]).map(function(s){ return norm(s); });
+    var map = {}, found = 0;
+    for(var c = 0; c < COL_KEYS.length; c++){
+      var def = COL_KEYS[c];
+      for(var n = 0; n < head.length; n++){
+        for(var a = 0; a < def.names.length; a++){
+          if(head[n] === norm(def.names[a]) || head[n].indexOf(norm(def.names[a])) === 0){
+            if(map[def.k] === undefined){ map[def.k] = n; found++; }
+            break;
+          }
+        }
+        if(map[def.k] !== undefined) break;
+      }
+    }
+    if(map.code === undefined) throw new Error("没找到「商品编码」列，请把表头一起复制。");
+    if(map.name === undefined) throw new Error("没找到「商品名称」列，请把表头一起复制。");
+    if(map.stock === undefined) throw new Error("没找到「库存数」列，请把表头一起复制。");
+
+    var rows = [], skipped = 0;
+    for(var i = 1; i < lines.length; i++){
+      var cells = splitLine(lines[i]);
+      var g = function(k){ return map[k] === undefined ? "" : String(cells[map[k]] === undefined ? "" : cells[map[k]]).trim(); };
+      var code = g("code");
+      if(!code){ skipped++; continue; }
+      if(/^合计|^总计|^小计/.test(code) || /^合计|^总计|^小计/.test(g("name"))){ skipped++; continue; }
+      var total = g("total"), bqty = g("bqty");
+      if(total === "" && bqty !== "") total = bqty;
+      rows.push([
+        code.replace(/[★☆]/g,"").trim(),
+        g("name"), g("spu"), g("cat"), g("color"), g("spec"), g("fab"),
+        g("stock"), total === "" ? "0" : total,
+        bqty === "" ? (num(total) > 0 ? total : "0") : bqty,
+        g("eta"), g("sup"), g("pt"), g("img")
+      ]);
+    }
+    if(!rows.length) throw new Error("没有读到有效数据行，请确认是从 Excel 直接复制（含表头）。");
+    return {rows: rows, skipped: skipped};
+  }
+
+  function afterDataChange(rows, stamp, msg){
+    S.rows = rows;
+    S.updatedAt = stamp;
+    S.source = "local";
+    S.items = buildItems(rows);
+    S.limit = PAGE_SIZE;
+    S.tab = "all"; S.cat = ""; S.sort = "default";
+    $("sort").value = "default";
+    renderAll();
+    try{
+      localStorage.setItem(STORE_KEY, JSON.stringify({rows: rows, updatedAt: stamp}));
+    }catch(e){}
+    if(msg) toast(msg);
+  }
+
+  $("applyBtn").addEventListener("click", function(){
+    var hint = $("applyHint");
+    hint.className = "hint";
+    try{
+      var res = parseTable($("paste").value);
+      var stamp = fmtDate(new Date());
+      var nItems = buildItems(res.rows).length;
+      afterDataChange(res.rows, stamp, "页面数据已更新");
+      hint.className = "hint ok";
+      hint.innerHTML = "更新成功：读到 <b>" + res.rows.length + "</b> 行，合并为 <b>" +
+        nItems + "</b> 款商品，数据时间记为 " + stamp + "。" +
+        (res.skipped ? "（跳过 " + res.skipped + " 行空行/合计行）" : "") +
+        "<br>要让别人也看到最新数据，请点下面的「生成新版页面」。";
+      toast("页面数据已更新");
+    }catch(err){
+      hint.className = "hint err";
+      hint.textContent = "解析失败：" + (err && err.message ? err.message : "格式无法识别");
+    }
+  });
+
+  $("fileBtn").addEventListener("click", function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var txt = String(reader.result || "");
+      if(txt.indexOf("\ufffd") > -1){
+        var r2 = new FileReader();
+        r2.onload = function(){
+          try{
+            var dec = new TextDecoder("gbk").decode(new Uint8Array(r2.result));
+            $("paste").value = dec;
+            $("applyBtn").click();
+          }catch(e){ $("paste").value = txt; }
+        };
+        r2.readAsArrayBuffer(f);
+        return;
+      }
+      $("paste").value = txt;
+      $("applyBtn").click();
+    };
+    reader.readAsText(f, "UTF-8");
+    this.value = "";
+  });
+
+  $("clipBtn").addEventListener("click", function(){
+    var hint = $("applyHint");
+    if(!navigator.clipboard || !navigator.clipboard.readText){
+      hint.className = "hint err";
+      hint.textContent = "这个浏览器不支持直接读剪贴板，请在表格里复制后粘贴到上面文本框。";
+      return;
+    }
+    navigator.clipboard.readText().then(function(t){
+      if(!t.trim()){
+        hint.className = "hint err";
+        hint.textContent = "剪贴板是空的，先在 Excel 里选中整张表复制。";
+        return;
+      }
+      $("paste").value = t;
+      $("applyBtn").click();
+    }).catch(function(){
+      hint.className = "hint err";
+      hint.textContent = "浏览器拒绝了读取剪贴板（需在 https 或预览环境中），请手动粘贴。";
+    });
+  });
+
+  /* ---------- 导出新版页面 ---------- */
+  function newBuildId(){
+    return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  }
+  $("exportBtn").addEventListener("click", function(){
+    var hint = $("exportHint");
+    hint.className = "hint";
+    try{
+      var payload = {
+        meta: {buildId: newBuildId(), updatedAt: S.updatedAt, source: (RAW.meta && RAW.meta.source) || "采购库存缺货核心产品报表"},
+        rows: S.rows
+      };
+      var json = JSON.stringify(payload).replace(/</g, "\\u003c");
+
+      var clone = document.documentElement.cloneNode(true);
+      var dataNode = clone.querySelector("#app-data");
+      if(dataNode) dataNode.textContent = json;
+      var runs = clone.querySelectorAll("[data-runtime]");
+      for(var i = 0; i < runs.length; i++) runs[i].innerHTML = "";
+      var sh = clone.querySelector("#sheet");
+      if(sh){ sh.className = "sheet"; sh.setAttribute("aria-hidden","true"); }
+      var mk = clone.querySelector("#mask");
+      if(mk) mk.className = "mask";
+      var bd = clone.querySelector("body");
+      if(bd) bd.className = "";
+      var pa = clone.querySelector("#paste");
+      if(pa) pa.textContent = "";
+      var hs = clone.querySelectorAll(".hint");
+      for(var h = 0; h < hs.length; h++){ hs[h].className = "hint"; hs[h].textContent = ""; }
+      var qq = clone.querySelector("#q");
+      if(qq) qq.setAttribute("value","");
+      var tt = clone.querySelector("#toast");
+      if(tt){ tt.className = "toast"; tt.textContent = ""; }
+
+      var html = "<!DOCTYPE html>\n" + clone.outerHTML;
+      var name = "好木库存查询_" + (S.updatedAt || fmtDate(new Date())) + ".html";
+      var blob = new Blob([html], {type:"text/html;charset=utf-8"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+
+      hint.className = "hint ok";
+      hint.innerHTML = "已生成 <b>" + esc(name) + "</b>，在下载目录里。上传到线上覆盖同名文件，或把这个文件发给对方（对方需用<b>浏览器</b>打开）。";
+    }catch(err){
+      hint.className = "hint err";
+      hint.textContent = "生成失败：" + (err && err.message ? err.message : "未知错误");
+    }
+  });
+
+  $("exportJsonBtn").addEventListener("click", function(){
+    var hint = $("exportHint");
+    hint.className = "hint";
+    try{
+      var payload = {
+        meta: {updatedAt: S.updatedAt, source: (RAW.meta && RAW.meta.source) || "采购库存缺货核心产品报表",
+               generatedAt: new Date().toISOString()},
+        rows: S.rows
+      };
+      var blob = new Blob([JSON.stringify(payload)], {type:"application/json;charset=utf-8"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "data.json";
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      hint.className = "hint ok";
+      hint.innerHTML = "已导出 <b>data.json</b>（" + S.rows.length + " 行）。上传到线上覆盖<b>同名文件</b>即可，网址保持不变。";
+    }catch(err){
+      hint.className = "hint err";
+      hint.textContent = "导出失败：" + (err && err.message ? err.message : "未知错误");
+    }
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+    S.rows = RAW.rows || [];
+    S.updatedAt = (RAW.meta && RAW.meta.updatedAt) || "";
+    S.source = "builtin";
+    S.items = buildItems(S.rows);
+    S.limit = PAGE_SIZE; S.tab = "all"; S.cat = ""; S.sort = "default";
+    $("sort").value = "default";
+    renderAll();
+    $("applyHint").className = "hint";
+    $("applyHint").textContent = "已恢复到这一版页面自带的数据。";
+    toast("已恢复内置数据");
+    tryRemote();
+  });
+
+  function loadLocalRec(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(!raw) return null;
+      var o = JSON.parse(raw);
+      if(o && o.rows && o.rows.length) return o;
+    }catch(e){}
+    return null;
+  }
+
+  function applyPayload(p, source){
+    S.rows = (p && p.rows) || [];
+    S.updatedAt = (p && p.meta && p.meta.updatedAt) || (p && p.updatedAt) || "";
+    S.source = source;
+    S.items = buildItems(S.rows);
+    S.limit = PAGE_SIZE;
+    renderAll();
+  }
+
+  function tryRemote(){
+    if(location.protocol === "file:") return;
+    try{
+      fetch("data.json?t=" + Date.now(), {cache:"no-store"})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){
+          if(j && j.rows && j.rows.length) applyPayload(j, "remote");
+        })
+        .catch(function(){});
+    }catch(e){}
+  }
+
+  /* ---------- 启动：本机修改 > 线上 data.json > 页面内置 ---------- */
+  var localRec = loadLocalRec();
+  if(localRec){
+    applyPayload({rows: localRec.rows, meta: {updatedAt: localRec.updatedAt}}, "local");
+  } else {
+    applyPayload(RAW, "builtin");
+    tryRemote();
+  }
+})();
+</script>
+</body>
+</html>
